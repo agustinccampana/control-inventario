@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda de Ítems - Asistente de Pago</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #eef2f5; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+        .main-wrapper { display: flex; flex-wrap: wrap; gap: 20px; max-width: 900px; width: 100%; justify-content: center; }
+        
+        /* Panel Izquierdo: Compra y Datos */
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); flex: 1; min-width: 320px; }
+        h2 { margin-top: 0; color: #1a202c; font-size: 22px; }
+        .promo-badge { background: #ebf8ff; color: #2b6cb0; padding: 10px; border-radius: 8px; font-size: 13px; text-align: center; margin-bottom: 20px; border: 1px solid #bee3f8; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: #4a5568; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 15px; }
+        
+        .summary { background: #f7fafc; padding: 15px; border-radius: 8px; margin: 15px 0; border: 1px solid #e2e8f0; }
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #4a5568; }
+        .discount-row { color: #2f855a; font-weight: bold; }
+        .total-row { font-size: 18px; font-weight: bold; color: #1a202c; border-top: 1px solid #cbd5e0; padding-top: 8px; margin-bottom: 0; }
+
+        .bank-box { background: #fffbeb; border: 1px solid #fbd38d; padding: 15px; border-radius: 8px; font-size: 13px; color: #744210; }
+        .bank-box p { margin: 4px 0; }
+        .copy-btn { background: #ed8936; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; margin-left: 5px; }
+
+        /* Panel Derecho: Chat con IA */
+        .chat-container { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); flex: 1; min-width: 320px; display: flex; flex-direction: column; height: 560px; overflow: hidden; }
+        .chat-header { background: #2b6cb0; color: white; padding: 15px 20px; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .status-dot { width: 10px; height: 10px; background: #48bb78; border-radius: 50%; }
+        
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #f8fafc; }
+        .msg { max-width: 82%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; }
+        .msg-bot { background: white; color: #2d3748; align-self: flex-start; border: 1px solid #e2e8f0; border-bottom-left-radius: 2px; }
+        .msg-user { background: #3182ce; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        
+        .numbers-ticket { background: #ebf8ff; border: 1px dashed #3182ce; padding: 10px; border-radius: 6px; margin-top: 8px; font-weight: bold; color: #2b6cb0; text-align: center; letter-spacing: 1px; }
+        
+        .chat-input-area { padding: 15px; background: white; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px; }
+        .file-upload-btn { background: #48bb78; color: white; padding: 12px; border-radius: 8px; text-align: center; cursor: pointer; font-weight: bold; font-size: 14px; transition: background 0.2s; }
+        .file-upload-btn:hover { background: #38a169; }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <!-- PANEL IZQUIERDO: CONFIGURACIÓN DE COMPRA -->
+    <div class="card">
+        <h2>1. Elige tus Ítems</h2>
+        <div class="promo-badge">
+            <strong>¡Ofertas por cantidad!</strong><br>
+            2 a 4 ítems: 10% OFF | 5 o más ítems: 20% OFF
+        </div>
+
+        <div class="form-group">
+            <label for="buyerName">Tu Nombre y Apellido</label>
+            <input type="text" id="buyerName" placeholder="Ej. Lucas Fernández">
+        </div>
+
+        <div class="form-group">
+            <label for="quantity">Cantidad de ítems ($100 c/u)</label>
+            <input type="number" id="quantity" value="1" min="1" max="50" onchange="calculateTotal()" onkeyup="calculateTotal()">
+        </div>
+
+        <div class="summary">
+            <div class="summary-row"><span>Subtotal:</span> <span id="subtotal">$100.00</span></div>
+            <div class="summary-row discount-row"><span>Descuento aplicado:</span> <span id="discount">-$0.00 (0%)</span></div>
+            <div class="summary-row total-row"><span>Total a transferir:</span> <span id="total">$100.00</span></div>
+        </div>
+
+        <div class="bank-box">
+            <strong>2. Transfiere el total a esta cuenta:</strong>
+            <p><strong>Alias:</strong> <span id="aliasText">MI.TIENDA.OFICIAL</span> <button class="copy-btn" onclick="copyText('aliasText')">Copiar</button></p>
+            <p><strong>CVU:</strong> <span id="cvuText">0000003100098765432100</span> <button class="copy-btn" onclick="copyText('cvuText')">Copiar</button></p>
+            <p><strong>Titular:</strong> Tienda Oficial S.A.</p>
+        </div>
+    </div>
+
+    <!-- PANEL DERECHO: CHAT CON IA -->
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="status-dot"></div>
+            <div>Asistente de Validación IA</div>
+        </div>
+
+        <div class="chat-messages" id="chatBox">
+            <div class="msg msg-bot">
+                ¡Hola! 👋 Completa tus datos a la izquierda, realiza la transferencia y adjunta aquí la captura o PDF del comprobante para validar tu pago y entregarte tus números de 5 dígitos.
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <label for="receiptFile" class="file-upload-btn">
+                📎 Adjuntar Comprobante de Pago
+            </label>
+            <input type="file" id="receiptFile" accept="image/*,application/pdf" onchange="handleFileUpload(event)">
+        </div>
+    </div>
+</div>
+
+<script>
+    const UNIT_PRICE = 100;
+    const usedNumbers = new Set();
+
+    function calculateTotal() {
+        const qty = parseInt(document.getElementById('quantity').value) || 1;
+        const subtotal = qty * UNIT_PRICE;
+        let discountRate = 0;
+
+        if (qty >= 5) discountRate = 0.20;
+        else if (qty >= 2) discountRate = 0.10;
+
+        const discountAmount = subtotal * discountRate;
+        const total = subtotal - discountAmount;
+
+        document.getElementById('subtotal').innerText = `$${subtotal.toFixed(2)}`;
+        document.getElementById('discount').innerText = `-$${discountAmount.toFixed(2)} (${discountRate * 100}%)`;
+        document.getElementById('total').innerText = `$${total.toFixed(2)}`;
+    }
+
+    function copyText(elementId) {
+        const text = document.getElementById(elementId).innerText;
+        navigator.clipboard.writeText(text);
+        alert("Copiado: " + text);
+    }
+
+    function addMessage(text, isUser = false) {
+        const chatBox = document.getElementById('chatBox');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `msg ${isUser ? 'msg-user' : 'msg-bot'}`;
+        msgDiv.innerHTML = text;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function generateNumbers(count) {
+        const generated = [];
+        while (generated.length < count) {
+            const num = "#" + Math.floor(Math.random() * 100000).toString().padStart(5, '0');
+            if (!usedNumbers.has(num)) {
+                usedNumbers.add(num);
+                generated.push(num);
+            }
+        }
+        return generated;
+    }
+
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const name = document.getElementById('buyerName').value.trim();
+        const qty = parseInt(document.getElementById('quantity').value) || 1;
+        const total = document.getElementById('total').innerText;
+
+        if (!name) {
+            alert("Por favor, escribe tu Nombre y Apellido antes de subir el comprobante.");
+            event.target.value = "";
+            return;
+        }
+
+        // Mostrar mensaje del usuario
+        addMessage(`📄 Comprobante enviado: <strong>${file.name}</strong>`, true);
+
+        // Simular lectura de IA y verificación bancaria
+        setTimeout(() => {
+            addMessage("🔍 Analizando comprobante con IA y verificando acreditación bancaria...");
+        }, 600);
+
+        setTimeout(() => {
+            const assigned = generateNumbers(qty);
+            const responseHTML = `
+                ✅ <strong>¡Comprobante verificado!</strong><br>
+                Hola <strong>${name}</strong>, confirmamos la recepción por <strong>${total}</strong> (${qty} ítem/s).<br><br>
+                Aquí tienes tus números aleatorios asignados:
+                <div class="numbers-ticket">${assigned.join(" &nbsp;|&nbsp; ")}</div>
+            `;
+            addMessage(responseHTML);
+            event.target.value = ""; // Limpiar input para permitir nuevas pruebas
+        }, 2500);
+    }
+</script>
+
+</body>
+</html>
