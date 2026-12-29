@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Stock</title>
+    <title>Control de Stock - Medicamentos</title>
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 720px; margin: 0 auto; }
         #estado { font-weight: bold; text-align: center; margin-bottom: 15px; color: #28a745; font-size: 22px; }
         #reader { width: 100%; margin-bottom: 20px; }
-        
-        /* Corrección de contraste para los botones internos del escáner */
-        #reader button {
+
+        /* Fondo negro y texto blanco para los botones internos del escáner */
+        #reader button,
+        #reader input[type="file"]::file-selector-button {
             background-color: #222222 !important;
             color: #ffffff !important;
             border: 1px solid #444444 !important;
@@ -24,156 +25,268 @@
         #reader input[type="file"] {
             background-color: #222222 !important;
             color: #ffffff !important;
+            border-radius: 5px !important;
+            padding: 6px !important;
         }
 
-        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .tabla-contenedor { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; white-space: nowrap; }
         th { background-color: #f2f2f2; }
+        .col-producto { white-space: normal; min-width: 140px; }
+        .col-num { text-align: center; }
+        .col-total { text-align: center; font-weight: bold; background-color: #fafafa; }
+
         .botones { display: flex; gap: 10px; margin-bottom: 20px; }
         button { padding: 10px 15px; font-size: 16px; color: white; border: none; border-radius: 5px; width: 100%; cursor: pointer; }
         .btn-excel { background: #28a745; }
         .btn-borrar { background: #dc3545; }
 
-        /* Estilos del cuadro emergente */
+        /* Ventana emergente (modal) */
         .modal-overlay {
             display: none;
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.7);
+            background: rgba(0, 0, 0, 0.75);
             justify-content: center;
             align-items: center;
             z-index: 1000;
+            padding: 15px;
+            box-sizing: border-box;
         }
         .modal-content {
-            background: white;
+            background: #ffffff;
+            color: #222222;
             padding: 20px;
             border-radius: 8px;
-            width: 85%;
+            width: 100%;
             max-width: 400px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            box-sizing: border-box;
         }
-        .modal-content h3 { margin-top: 0; font-size: 18px; color: #333; }
-        .modal-content label { display: block; margin-top: 10px; font-weight: bold; font-size: 14px; color: #555; }
+        .modal-content h3 { margin-top: 0; font-size: 18px; color: #222222; }
+        .modal-content label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; color: #333333; }
         .modal-content input {
             width: 100%;
             padding: 10px;
             font-size: 16px;
-            margin: 5px 0 10px 0;
+            margin: 5px 0 8px 0;
             box-sizing: border-box;
-            border: 1px solid #ccc;
+            border: 1px solid #999999;
             border-radius: 4px;
+            background: #ffffff;
+            color: #111111;
         }
-        .btn-guardar {
-            background: #007bff;
-            margin-top: 10px;
+        .modal-acciones {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
         }
+        .btn-cancelar { background: #6c757d; }
+        .btn-guardar { background: #007bff; }
     </style>
 </head>
 <body>
-    <h2>Escáner de Inventario</h2>
+    <h2>Escáner de Medicamentos</h2>
     <div id="estado">Listo para escanear</div>
     <div id="reader"></div>
-    
+
     <div class="botones">
         <button class="btn-borrar" onclick="borrarUltimaLectura()">Borrar última lectura</button>
         <button class="btn-excel" onclick="exportarExcel()">Exportar a Excel</button>
     </div>
-    
-    <table id="tablaStock">
-        <thead>
-            <tr>
-                <th>Código</th>
-                <th>Producto</th>
-                <th>Cantidad</th>
-            </tr>
-        </thead>
-        <tbody id="cuerpoTabla">
-        </tbody>
-    </table>
 
-    <!-- Ventana emergente en pantalla -->
+    <div class="tabla-contenedor">
+        <table id="tablaStock">
+            <thead>
+                <tr id="encabezadoTabla"></tr>
+            </thead>
+            <tbody id="cuerpoTabla"></tbody>
+        </table>
+    </div>
+
+    <!-- Ventana emergente para cargar blíster y vencimiento -->
     <div id="modalLectura" class="modal-overlay">
         <div class="modal-content">
             <h3>Código escaneado</h3>
             <p style="margin: 5px 0; font-weight: bold; color: #007bff; font-size: 16px;" id="modalCodigoTexto"></p>
-            
-            <label for="inputNombre">Descripción del producto:</label>
-            <input type="text" id="inputNombre" placeholder="Ej: Filtro de aceite" onkeydown="siEsEnterGuardar(event)">
 
-            <label for="inputCantidad">Cantidad a sumar:</label>
-            <input type="number" id="inputCantidad" value="1" min="1" onkeydown="siEsEnterGuardar(event)">
+            <label for="inputNombre">Medicamento / Descripción (opcional):</label>
+            <input type="text" id="inputNombre" placeholder="Ej: Ibuprofeno 400 mg" onkeydown="siEsEnterGuardar(event)">
 
-            <button class="btn-guardar" onclick="guardarLectura()">Confirmar y Sumar</button>
+            <label for="inputCantidad">Cantidad de blíster:</label>
+            <input type="number" id="inputCantidad" value="1" min="1" step="1" inputmode="numeric" onkeydown="siEsEnterGuardar(event)">
+
+            <label for="inputVencimiento">Fecha de vencimiento (mes/año):</label>
+            <input type="month" id="inputVencimiento" placeholder="AAAA-MM" onkeydown="siEsEnterGuardar(event)">
+
+            <div class="modal-acciones">
+                <button class="btn-cancelar" onclick="cancelarLectura()">Cancelar</button>
+                <button class="btn-guardar" onclick="guardarLectura()">Confirmar</button>
+            </div>
         </div>
     </div>
 
     <script>
+        // Estructura por código: { nombre, vencimientos: { [key]: { label, cantidad } } }
         const inventario = {};
+        const nombresPorCodigo = {};
         const historialLecturas = [];
         let codigoEnProceso = null;
         let isProcessing = false;
-        let intervaloPausa;
+        let intervaloPausa = null;
+
+        function normalizarVencimiento(valor) {
+            const limpio = (valor || "").trim();
+            if (!limpio) {
+                return { key: "sin-fecha", label: "Sin fecha" };
+            }
+
+            // Formato de input type="month": AAAA-MM o AAAA-M
+            let match = limpio.match(/^(\d{4})-(\d{1,2})$/);
+            if (match) {
+                const anio = match[1];
+                const mes = match[2].padStart(2, "0");
+                return { key: `${anio}-${mes}`, label: `${mes}/${anio}` };
+            }
+
+            // Formato manual: MM/AAAA o MM-AAAA
+            match = limpio.match(/^(\d{1,2})[\/\-](\d{4})$/);
+            if (match) {
+                const mes = match[1].padStart(2, "0");
+                const anio = match[2];
+                return { key: `${anio}-${mes}`, label: `${mes}/${anio}` };
+            }
+
+            // Otro texto libre (ej: DD/MM/AAAA)
+            return { key: `txt:${limpio.toLowerCase()}`, label: limpio };
+        }
+
+        function obtenerDatosTabla() {
+            const mapaFechas = new Map();
+            for (const datos of Object.values(inventario)) {
+                for (const [key, info] of Object.entries(datos.vencimientos)) {
+                    if (!mapaFechas.has(key)) {
+                        mapaFechas.set(key, info.label);
+                    }
+                }
+            }
+
+            const columnasFecha = Array.from(mapaFechas.entries()).sort((a, b) => {
+                const [keyA, labelA] = a;
+                const [keyB, labelB] = b;
+                const esMesA = /^\d{4}-\d{2}$/.test(keyA);
+                const esMesB = /^\d{4}-\d{2}$/.test(keyB);
+
+                if (esMesA && esMesB) return keyA.localeCompare(keyB);
+                if (esMesA) return -1;
+                if (esMesB) return 1;
+                if (keyA === "sin-fecha") return 1;
+                if (keyB === "sin-fecha") return -1;
+                return labelA.localeCompare(labelB, "es");
+            });
+
+            const codigosHistorial = historialLecturas.map(h => h.codigo);
+            const filasOrdenadas = Object.entries(inventario).sort((a, b) => {
+                return codigosHistorial.lastIndexOf(b[0]) - codigosHistorial.lastIndexOf(a[0]);
+            });
+
+            return { columnasFecha, filasOrdenadas };
+        }
 
         function onScanSuccess(decodedText, decodedResult) {
             if (isProcessing) return;
             isProcessing = true;
 
-            try { html5QrcodeScanner.pause(true); } catch(e) {}
+            try {
+                html5QrcodeScanner.pause(true, false);
+            } catch (e) {
+                try { html5QrcodeScanner.pause(true); } catch (_) {}
+            }
 
             codigoEnProceso = decodedText;
             document.getElementById('modalCodigoTexto').innerText = `Código: ${decodedText}`;
 
             const inputNombre = document.getElementById('inputNombre');
             const inputCantidad = document.getElementById('inputCantidad');
+            const inputVencimiento = document.getElementById('inputVencimiento');
 
-            if (inventario[decodedText]) {
-                inputNombre.value = inventario[decodedText].nombre;
-                inputCantidad.value = 1;
-                document.getElementById('modalLectura').style.display = 'flex';
-                setTimeout(() => {
+            inputNombre.value = nombresPorCodigo[decodedText] || '';
+            inputCantidad.value = '1';
+            inputVencimiento.value = '';
+
+            document.getElementById('modalLectura').style.display = 'flex';
+
+            setTimeout(() => {
+                if (nombresPorCodigo[decodedText]) {
                     inputCantidad.focus();
                     inputCantidad.select();
-                }, 150);
-            } else {
-                inputNombre.value = '';
-                inputCantidad.value = 1;
-                document.getElementById('modalLectura').style.display = 'flex';
-                setTimeout(() => inputNombre.focus(), 150);
-            }
+                } else {
+                    inputNombre.focus();
+                }
+            }, 150);
         }
 
         function guardarLectura() {
+            if (!codigoEnProceso) return;
+
             let nombreProducto = document.getElementById('inputNombre').value.trim();
-            let cantidadASumar = parseInt(document.getElementById('inputCantidad').value, 10);
+            let cantidadBlister = parseInt(document.getElementById('inputCantidad').value, 10);
+            const { key: keyVencimiento, label: labelVencimiento } = normalizarVencimiento(
+                document.getElementById('inputVencimiento').value
+            );
 
             if (!nombreProducto) {
-                nombreProducto = "Sin descripción";
-            }
-            if (isNaN(cantidadASumar) || cantidadASumar < 1) {
-                cantidadASumar = 1;
+                nombreProducto = nombresPorCodigo[codigoEnProceso] || "Sin descripción";
+            } else {
+                nombresPorCodigo[codigoEnProceso] = nombreProducto;
             }
 
-            if (inventario[codigoEnProceso]) {
-                inventario[codigoEnProceso].nombre = nombreProducto;
-                inventario[codigoEnProceso].cantidad += cantidadASumar;
-            } else {
+            if (isNaN(cantidadBlister) || cantidadBlister < 1) {
+                cantidadBlister = 1;
+            }
+
+            if (!inventario[codigoEnProceso]) {
                 inventario[codigoEnProceso] = {
                     nombre: nombreProducto,
-                    cantidad: cantidadASumar
+                    vencimientos: {}
+                };
+            } else {
+                inventario[codigoEnProceso].nombre = nombreProducto;
+            }
+
+            if (inventario[codigoEnProceso].vencimientos[keyVencimiento]) {
+                inventario[codigoEnProceso].vencimientos[keyVencimiento].cantidad += cantidadBlister;
+            } else {
+                inventario[codigoEnProceso].vencimientos[keyVencimiento] = {
+                    label: labelVencimiento,
+                    cantidad: cantidadBlister
                 };
             }
 
             historialLecturas.push({
                 codigo: codigoEnProceso,
-                cantidadSumada: cantidadASumar
+                keyVencimiento: keyVencimiento,
+                cantidadSumada: cantidadBlister
             });
 
+            codigoEnProceso = null;
             document.getElementById('modalLectura').style.display = 'none';
             iniciarConteoRegresivo();
         }
 
+        function cancelarLectura() {
+            codigoEnProceso = null;
+            document.getElementById('modalLectura').style.display = 'none';
+            isProcessing = false;
+            try { html5QrcodeScanner.resume(); } catch (e) {}
+        }
+
         function siEsEnterGuardar(event) {
             if (event.key === "Enter") {
+                event.preventDefault();
                 guardarLectura();
             }
         }
@@ -182,7 +295,8 @@
             actualizarTabla();
             const estadoDiv = document.getElementById('estado');
             estadoDiv.style.color = "red";
-            
+
+            clearInterval(intervaloPausa);
             let segundosRestantes = 5;
             estadoDiv.innerText = `¡AGREGADO! Espera ${segundosRestantes}s...`;
 
@@ -195,7 +309,7 @@
                     estadoDiv.style.color = "#28a745";
                     estadoDiv.innerText = "Listo para escanear";
                     isProcessing = false;
-                    try { html5QrcodeScanner.resume(); } catch(e) {}
+                    try { html5QrcodeScanner.resume(); } catch (e) {}
                 }
             }, 1000);
         }
@@ -207,59 +321,159 @@
             }
 
             const ultimaLectura = historialLecturas.pop();
-            const codigo = ultimaLectura.codigo;
-            const cant = ultimaLectura.cantidadSumada;
+            const { codigo, keyVencimiento, cantidadSumada } = ultimaLectura;
 
-            if (inventario[codigo]) {
-                inventario[codigo].cantidad -= cant;
-                if (inventario[codigo].cantidad <= 0) {
+            if (inventario[codigo] && inventario[codigo].vencimientos[keyVencimiento]) {
+                inventario[codigo].vencimientos[keyVencimiento].cantidad -= cantidadSumada;
+                if (inventario[codigo].vencimientos[keyVencimiento].cantidad <= 0) {
+                    delete inventario[codigo].vencimientos[keyVencimiento];
+                }
+                if (Object.keys(inventario[codigo].vencimientos).length === 0) {
                     delete inventario[codigo];
                 }
             }
             actualizarTabla();
 
             clearInterval(intervaloPausa);
+            codigoEnProceso = null;
             document.getElementById('modalLectura').style.display = 'none';
             isProcessing = false;
-            
+
             const estadoDiv = document.getElementById('estado');
             estadoDiv.style.color = "#28a745";
             estadoDiv.innerText = "Listo para escanear";
 
-            try { html5QrcodeScanner.resume(); } catch(e) {}
+            try { html5QrcodeScanner.resume(); } catch (e) {}
         }
 
         function actualizarTabla() {
+            const encabezado = document.getElementById('encabezadoTabla');
             const tbody = document.getElementById('cuerpoTabla');
+            encabezado.innerHTML = '';
             tbody.innerHTML = '';
-            
-            const inventarioOrdenado = Object.entries(inventario).sort((a, b) => {
-                const idxA = historialLecturas.map(h => h.codigo).lastIndexOf(a[0]);
-                const idxB = historialLecturas.map(h => h.codigo).lastIndexOf(b[0]);
-                return idxB - idxA;
-            });
 
-            for (const [codigo, datos] of inventarioOrdenado) {
-                const fila = `<tr><td>${codigo}</td><td>${datos.nombre}</td><td>${datos.cantidad}</td></tr>`;
-                tbody.innerHTML += fila;
+            const { columnasFecha, filasOrdenadas } = obtenerDatosTabla();
+
+            const thCodigo = document.createElement('th');
+            thCodigo.textContent = "Código";
+            encabezado.appendChild(thCodigo);
+
+            const thProducto = document.createElement('th');
+            thProducto.textContent = "Producto";
+            thProducto.className = "col-producto";
+            encabezado.appendChild(thProducto);
+
+            const thTotal = document.createElement('th');
+            thTotal.textContent = "Total blíster";
+            thTotal.className = "col-num";
+            encabezado.appendChild(thTotal);
+
+            if (columnasFecha.length === 0) {
+                const thVenc = document.createElement('th');
+                thVenc.textContent = "Vencimientos";
+                thVenc.className = "col-num";
+                encabezado.appendChild(thVenc);
+            } else {
+                for (const [, label] of columnasFecha) {
+                    const thFecha = document.createElement('th');
+                    thFecha.textContent = label;
+                    thFecha.className = "col-num";
+                    encabezado.appendChild(thFecha);
+                }
+            }
+
+            for (const [codigo, datos] of filasOrdenadas) {
+                const tr = document.createElement('tr');
+
+                const tdCodigo = document.createElement('td');
+                tdCodigo.textContent = String(codigo);
+                tr.appendChild(tdCodigo);
+
+                const tdNombre = document.createElement('td');
+                tdNombre.textContent = datos.nombre;
+                tdNombre.className = "col-producto";
+                tr.appendChild(tdNombre);
+
+                let total = 0;
+                const celdasFecha = [];
+                for (const [keyFecha] of columnasFecha) {
+                    const tdFecha = document.createElement('td');
+                    tdFecha.className = "col-num";
+                    const info = datos.vencimientos[keyFecha];
+                    if (info) {
+                        tdFecha.textContent = String(info.cantidad);
+                        total += info.cantidad;
+                    } else {
+                        tdFecha.textContent = "";
+                    }
+                    celdasFecha.push(tdFecha);
+                }
+
+                const tdTotal = document.createElement('td');
+                tdTotal.textContent = String(total);
+                tdTotal.className = "col-total";
+                tr.appendChild(tdTotal);
+
+                for (const tdFecha of celdasFecha) {
+                    tr.appendChild(tdFecha);
+                }
+
+                tbody.appendChild(tr);
             }
         }
 
         function exportarExcel() {
-            const ws = XLSX.utils.json_to_sheet(
-                Object.entries(inventario).map(([Codigo, datos]) => ({ 
-                    Codigo: Codigo, 
-                    Producto: datos.nombre,
-                    Cantidad: datos.cantidad 
-                }))
-            );
+            const { columnasFecha, filasOrdenadas } = obtenerDatosTabla();
+
+            if (filasOrdenadas.length === 0) {
+                alert("No hay productos cargados para exportar.");
+                return;
+            }
+
+            const encabezado = [
+                "Código",
+                "Producto",
+                "Total blíster",
+                ...columnasFecha.map(([, label]) => label)
+            ];
+
+            const matriz = [encabezado];
+
+            for (const [codigo, datos] of filasOrdenadas) {
+                let total = 0;
+                const valoresFechas = [];
+
+                for (const [keyFecha] of columnasFecha) {
+                    const info = datos.vencimientos[keyFecha];
+                    if (info) {
+                        valoresFechas.push(info.cantidad);
+                        total += info.cantidad;
+                    } else {
+                        valoresFechas.push(null);
+                    }
+                }
+
+                matriz.push([String(codigo), datos.nombre, total, ...valoresFechas]);
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(matriz);
+            ws["!cols"] = [
+                { wch: 18 },
+                { wch: 28 },
+                { wch: 14 },
+                ...columnasFecha.map(() => ({ wch: 12 }))
+            ];
+
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Stock");
             XLSX.writeFile(wb, "Recuento_Stock.xlsx");
         }
 
+        actualizarTabla();
+
         const html5QrcodeScanner = new Html5QrcodeScanner(
-            "reader", { fps: 10, qrbox: {width: 250, height: 100} }, false);
+            "reader", { fps: 10, qrbox: { width: 250, height: 100 } }, false
+        );
         html5QrcodeScanner.render(onScanSuccess);
     </script>
 </body>
