@@ -1,1724 +1,2235 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Stock - Medicamentos</title>
-    <script src="https://unpkg.com/html5-qrcode"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: Arial, sans-serif;
-            padding: 16px;
-            max-width: 780px;
-            margin: 0 auto;
-            background-color: #ffffff;
-            color: #222222;
-        }
-        h2 { margin: 0 0 12px 0; font-size: 22px; text-align: center; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Stock - Medicamentos</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      padding: 16px;
+      max-width: 780px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      color: #222222;
+    }
+    h2 { margin: 0 0 12px 0; font-size: 22px; text-align: center; }
 
-        /* Barra de pestañas */
-        .tabs {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 16px;
-            border-bottom: 2px solid #e0e0e0;
-            padding-bottom: 8px;
-        }
-        .tab-btn {
-            flex: 1;
-            padding: 10px 6px;
-            font-size: 14px;
-            font-weight: bold;
-            border: 1px solid #cccccc;
-            border-radius: 6px;
-            background: #f0f0f0;
-            color: #222222;
-            cursor: pointer;
-            width: auto;
-        }
-        .tab-btn.activo {
-            background: #222222;
-            color: #ffffff;
-            border-color: #222222;
-        }
-        .tab-panel { display: none; }
-        .tab-panel.activo { display: block; }
+    /* Barra de pestañas */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 6px;
+      font-size: 14px;
+      font-weight: bold;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      background: #f0f0f0;
+      color: #222222;
+      cursor: pointer;
+      width: auto;
+    }
+    .tab-btn.activo {
+      background: #222222;
+      color: #ffffff;
+      border-color: #222222;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.activo { display: block; }
 
-        /* Escáner */
-        #estado {
-            font-weight: bold;
-            text-align: center;
-            margin-bottom: 12px;
-            color: #28a745;
-            font-size: 20px;
-        }
-        #reader { width: 100%; margin-bottom: 16px; }
+    /* Escáner */
+    #estado {
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 12px;
+      color: #28a745;
+      font-size: 20px;
+    }
+    #reader { width: 100%; margin-bottom: 16px; }
 
-        /* Fondo negro y texto blanco para los botones internos del escáner */
-        #reader button,
-        #reader input[type="file"]::file-selector-button {
-            background-color: #222222 !important;
-            color: #ffffff !important;
-            border: 1px solid #444444 !important;
-            border-radius: 5px !important;
-            padding: 8px 12px !important;
-            font-weight: bold !important;
-            cursor: pointer !important;
-        }
-        #reader input[type="file"] {
-            background-color: #222222 !important;
-            color: #ffffff !important;
-            border-radius: 5px !important;
-            padding: 6px !important;
-        }
+    /* Fondo negro y texto blanco para los botones internos del escáner */
+    #reader button,
+    #reader input[type="file"]::file-selector-button {
+      background-color: #222222 !important;
+      color: #ffffff !important;
+      border: 1px solid #444444 !important;
+      border-radius: 5px !important;
+      padding: 8px 12px !important;
+      font-weight: bold !important;
+      cursor: pointer !important;
+    }
+    #reader input[type="file"] {
+      background-color: #222222 !important;
+      color: #ffffff !important;
+      border-radius: 5px !important;
+      padding: 6px !important;
+    }
 
-        /* Resumen y tarjetas */
-        .resumen-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-bottom: 14px;
-        }
-        @media (max-width: 520px) {
-            .resumen-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-        .resumen-card {
-            background: #f5f5f5;
-            border: 1px solid #dddddd;
-            border-radius: 6px;
-            padding: 8px;
-            text-align: center;
-        }
-        .resumen-card .lbl { font-size: 11px; color: #555555; display: block; }
-        .resumen-card .val { font-size: 18px; font-weight: bold; color: #222222; }
-        .resumen-card.actual .val { color: #0056b3; }
-        .resumen-card.ventas .val { color: #c82333; }
-        .resumen-card.ingresos .val { color: #218838; }
+    /* Resumen y tarjetas */
+    .resumen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 520px) {
+      .resumen-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .resumen-card {
+      background: #f5f5f5;
+      border: 1px solid #dddddd;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+    .resumen-card .lbl { font-size: 11px; color: #555555; display: block; }
+    .resumen-card .val { font-size: 18px; font-weight: bold; color: #222222; }
+    .resumen-card.actual .val { color: #0056b3; }
+    .resumen-card.ventas .val { color: #c82333; }
+    .resumen-card.ingresos .val { color: #218838; }
 
-        .resumen-barra {
-            background: #f5f5f5;
-            border: 1px solid #dddddd;
-            border-radius: 6px;
-            padding: 10px 12px;
-            margin-bottom: 14px;
-            font-size: 14px;
-            font-weight: bold;
-            text-align: center;
-        }
+    .resumen-barra {
+      background: #f5f5f5;
+      border: 1px solid #dddddd;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: bold;
+      text-align: center;
+    }
 
-        /* Formularios en Ventas y Droguerías */
-        .form-card {
-            background: #f8f9fa;
-            border: 1px solid #dddddd;
-            border-radius: 8px;
-            padding: 14px;
-            margin-bottom: 16px;
-        }
-        .form-card h3 { margin: 0 0 10px 0; font-size: 16px; color: #222222; }
-        .form-card label {
-            display: block;
-            margin-top: 10px;
-            font-weight: bold;
-            font-size: 13px;
-            color: #333333;
-        }
-        .form-card input,
-        .form-card select {
-            width: 100%;
-            padding: 10px;
-            font-size: 16px;
-            margin-top: 4px;
-            border: 1px solid #999999;
-            border-radius: 4px;
-            background: #ffffff;
-            color: #111111;
-        }
-        .form-row {
-            display: flex;
-            gap: 10px;
-        }
-        .form-row > div { flex: 1; }
-        @media (max-width: 480px) {
-            .form-row { flex-direction: column; gap: 0; }
-        }
-        .msg-estado {
-            margin-top: 10px;
-            padding: 8px 10px;
-            border-radius: 5px;
-            font-size: 14px;
-            font-weight: bold;
-            display: none;
-        }
-        .msg-estado.ok { display: block; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .msg-estado.err { display: block; background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    /* Formularios en Ventas y Droguerías */
+    .form-card {
+      background: #f8f9fa;
+      border: 1px solid #dddddd;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .form-card h3 { margin: 0 0 10px 0; font-size: 16px; color: #222222; }
+    .form-card label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+      font-size: 13px;
+      color: #333333;
+    }
+    .form-card input,
+    .form-card select {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      margin-top: 4px;
+      border: 1px solid #999999;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #111111;
+    }
+    .form-row {
+      display: flex;
+      gap: 10px;
+    }
+    .form-row > div { flex: 1; }
+    @media (max-width: 480px) {
+      .form-row { flex-direction: column; gap: 0; }
+    }
+    .hint-inline {
+      font-size: 12px;
+      color: #0056b3;
+      margin-top: 6px;
+      min-height: 16px;
+      font-weight: bold;
+    }
+    .msg-estado {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: bold;
+      display: none;
+    }
+    .msg-estado.ok { display: block; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .msg-estado.err { display: block; background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
 
-        /* Botones */
-        .botones { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-        button {
-            padding: 10px 12px;
-            font-size: 15px;
-            color: #ffffff;
-            border: none;
-            border-radius: 5px;
-            width: 100%;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        .botones button { flex: 1; min-width: 140px; }
-        .btn-excel { background: #28a745; }
-        .btn-importar { background: #007bff; }
-        .btn-borrar { background: #dc3545; }
-        .btn-submit { background: #222222; margin-top: 14px; }
-        .btn-limpiar {
-            background: transparent;
-            color: #777777;
-            border: 1px solid #cccccc;
-            font-size: 13px;
-            padding: 8px;
-            margin-top: 8px;
-            font-weight: normal;
-        }
-        .btn-fila-del {
-            background: #dc3545;
-            color: #ffffff;
-            padding: 5px 8px;
-            font-size: 12px;
-            width: auto;
-            border-radius: 4px;
-        }
+    /* Botones */
+    .botones { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    button {
+      padding: 10px 12px;
+      font-size: 15px;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      width: 100%;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .botones button { flex: 1; min-width: 140px; }
+    .btn-excel { background: #28a745; }
+    .btn-importar { background: #007bff; }
+    .btn-borrar { background: #dc3545; }
+    .btn-submit { background: #222222; margin-top: 14px; }
+    .btn-limpiar {
+      background: transparent;
+      color: #777777;
+      border: 1px solid #cccccc;
+      font-size: 13px;
+      padding: 8px;
+      margin-top: 8px;
+      font-weight: normal;
+    }
+    .btn-fila-del {
+      background: #dc3545;
+      color: #ffffff;
+      padding: 5px 8px;
+      font-size: 12px;
+      width: auto;
+      border-radius: 4px;
+    }
 
-        /* Filtro */
-        .filtro-linea {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 10px;
-            font-size: 13px;
-        }
-        .filtro-linea input[type="checkbox"] { width: auto; }
+    /* Filtros */
+    .filtro-linea {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .filtro-linea input[type="checkbox"] { width: auto; }
+    .buscador-stock {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 15px;
+      margin-bottom: 10px;
+      border: 1px solid #bbbbbb;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #111111;
+    }
 
-        /* Tablas */
-        .tabla-contenedor { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13px; }
-        th, td { border: 1px solid #dddddd; padding: 7px 9px; text-align: left; white-space: nowrap; }
-        th { background-color: #f2f2f2; color: #222222; }
-        .col-producto { white-space: normal; min-width: 130px; }
-        .col-num { text-align: center; }
-        .col-total { text-align: center; font-weight: bold; background-color: #fafafa; }
-        .tabla-vacia { text-align: center; color: #666666; padding: 14px; font-style: italic; }
+    /* Tablas */
+    .tabla-contenedor { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13px; }
+    th, td { border: 1px solid #dddddd; padding: 7px 9px; text-align: left; white-space: nowrap; }
+    th { background-color: #f2f2f2; color: #222222; }
+    .col-producto { white-space: normal; min-width: 130px; }
+    .col-num { text-align: center; }
+    .col-total { text-align: center; font-weight: bold; background-color: #fafafa; }
+    .tabla-vacia { text-align: center; color: #666666; padding: 14px; font-style: italic; }
 
-        .nota-pie { font-size: 12px; color: #555555; margin: 4px 0 12px 0; text-align: center; }
+    .nota-pie { font-size: 12px; color: #555555; margin: 4px 0 12px 0; text-align: center; }
 
-        /* Ventana emergente (modal) */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.75);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            padding: 15px;
-        }
-        .modal-content {
-            background: #ffffff;
-            color: #222222;
-            padding: 20px;
-            border-radius: 8px;
-            width: 100%;
-            max-width: 400px;
-            max-height: 90vh;
-            overflow-y: auto;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-        }
-        .modal-content h3 { margin-top: 0; font-size: 18px; color: #222222; }
-        .modal-content label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; color: #333333; }
-        .modal-content input {
-            width: 100%;
-            padding: 10px;
-            font-size: 16px;
-            margin: 5px 0 8px 0;
-            border: 1px solid #999999;
-            border-radius: 4px;
-            background: #ffffff;
-            color: #111111;
-        }
-        .modal-acciones {
-            display: flex;
-            gap: 10px;
-            margin-top: 14px;
-        }
-        .btn-cancelar { background: #6c757d; }
-        .btn-guardar { background: #007bff; }
-    </style>
+    /* Ventana emergente (modal) */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 15px;
+    }
+    .modal-content {
+      background: #ffffff;
+      color: #222222;
+      padding: 20px;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .modal-content h3 { margin-top: 0; font-size: 18px; color: #222222; }
+    .modal-content label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; color: #333333; }
+    .modal-content input {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      margin: 5px 0 8px 0;
+      border: 1px solid #999999;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #111111;
+    }
+    .modal-acciones {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btn-cancelar { background: #6c757d; }
+    .btn-guardar { background: #007bff; }
+  </style>
 </head>
 <body>
-    <h2>Control de Stock - Medicamentos</h2>
+  <h2>Control de Stock - Medicamentos</h2>
 
-    <!-- Navegación por pestañas -->
-    <div class="tabs">
-        <button id="tabBtn-escaner" class="tab-btn activo" onclick="cambiarTab('escaner')">Stock / Escáner</button>
-        <button id="tabBtn-ventas" class="tab-btn" onclick="cambiarTab('ventas')">Ventas</button>
-        <button id="tabBtn-droguerias" class="tab-btn" onclick="cambiarTab('droguerias')">Droguerías</button>
+  <!-- Navegación por pestañas -->
+  <div class="tabs">
+    <button id="tabBtn-escaner" class="tab-btn activo" onclick="cambiarTab('escaner')">Stock / Escáner</button>
+    <button id="tabBtn-ventas" class="tab-btn" onclick="cambiarTab('ventas')">Ventas</button>
+    <button id="tabBtn-droguerias" class="tab-btn" onclick="cambiarTab('droguerias')">Droguerías</button>
+  </div>
+
+  <!-- PESTAÑA 1: STOCK / ESCÁNER -->
+  <div id="tab-escaner" class="tab-panel activo">
+    <div id="estado">Listo para escanear</div>
+    <div id="reader"></div>
+
+    <div class="resumen-grid">
+      <div class="resumen-card">
+        <span class="lbl">Stock inicial</span>
+        <span class="val" id="resInicial">0</span>
+      </div>
+      <div class="resumen-card ingresos">
+        <span class="lbl">Droguerías (+)</span>
+        <span class="val" id="resIngresos">0</span>
+      </div>
+      <div class="resumen-card ventas">
+        <span class="lbl">Ventas (−)</span>
+        <span class="val" id="resVentas">0</span>
+      </div>
+      <div class="resumen-card actual">
+        <span class="lbl">Stock actual</span>
+        <span class="val" id="resActual">0</span>
+      </div>
     </div>
 
-    <!-- PESTAÑA 1: STOCK / ESCÁNER -->
-    <div id="tab-escaner" class="tab-panel activo">
-        <div id="estado">Listo para escanear</div>
-        <div id="reader"></div>
+    <div class="botones">
+      <button class="btn-borrar" onclick="borrarUltimaLectura()">Borrar última lectura</button>
+      <button class="btn-excel" onclick="exportarExcel()">Exportar a Excel</button>
+    </div>
+    <div class="botones">
+      <button class="btn-importar" onclick="document.getElementById('inputImportarExcel').click()">Cargar Excel existente</button>
+      <input type="file" id="inputImportarExcel" accept=".xlsx,.xls" style="display:none" onchange="importarExcel(event)">
+    </div>
+    <div id="stockMsg" class="msg-estado" style="margin-bottom: 10px;"></div>
 
-        <div class="resumen-grid">
-            <div class="resumen-card">
-                <span class="lbl">Stock inicial</span>
-                <span class="val" id="resInicial">0</span>
-            </div>
-            <div class="resumen-card ingresos">
-                <span class="lbl">Droguerías (+)</span>
-                <span class="val" id="resIngresos">0</span>
-            </div>
-            <div class="resumen-card ventas">
-                <span class="lbl">Ventas (−)</span>
-                <span class="val" id="resVentas">0</span>
-            </div>
-            <div class="resumen-card actual">
-                <span class="lbl">Stock actual</span>
-                <span class="val" id="resActual">0</span>
-            </div>
-        </div>
+    <input type="text" id="stockFiltro" class="buscador-stock" placeholder="Buscar por nombre de producto o código en la tabla..." oninput="actualizarTablaStock()">
 
-        <div class="botones">
-            <button class="btn-borrar" onclick="borrarUltimaLectura()">Borrar última lectura</button>
-            <button class="btn-excel" onclick="exportarExcel()">Exportar a Excel</button>
-        </div>
-        <div class="botones">
-            <button class="btn-importar" onclick="document.getElementById('inputImportarExcel').click()">Cargar Excel existente</button>
-            <input type="file" id="inputImportarExcel" accept=".xlsx,.xls" style="display:none" onchange="importarExcel(event)">
-        </div>
-        <div id="stockMsg" class="msg-estado" style="margin-bottom: 10px;"></div>
-
-        <div class="tabla-contenedor">
-            <table id="tablaStock">
-                <thead>
-                    <tr id="encabezadoTabla"></tr>
-                </thead>
-                <tbody id="cuerpoTabla"></tbody>
-            </table>
-        </div>
-
-        <p class="nota-pie">Los datos se guardan automáticamente en este celular. Al exportar se genera <strong>Recuento_Stock.xlsx</strong> con las hojas: Stock Actual, Stock Inicial, Ventas e Ingresos Droguería.</p>
-        <button class="btn-limpiar" onclick="reiniciarTodo()">Limpiar todos los datos guardados</button>
+    <div class="tabla-contenedor">
+      <table id="tablaStock">
+        <thead>
+          <tr id="encabezadoTabla"></tr>
+        </thead>
+        <tbody id="cuerpoTabla"></tbody>
+      </table>
     </div>
 
-    <!-- PESTAÑA 2: VENTAS -->
-    <div id="tab-ventas" class="tab-panel">
-        <div class="resumen-barra" id="resumenVentasDia">Ventas del día: 0 blíster (0 operaciones)</div>
+    <p class="nota-pie">Podés cargar un Excel de stock inicial con o sin columna <strong>Código</strong>: si falta el código, la app asigna identificadores internos (<code>MANUAL-001</code>, etc.) y permite actualizar todo por nombre. Al exportar se genera <strong>Recuento_Stock.xlsx</strong> con Stock Actual, Stock Inicial, Ventas e Ingresos Droguería.</p>
+    <button class="btn-limpiar" onclick="reiniciarTodo()">Limpiar todos los datos guardados</button>
+  </div>
 
-        <div class="form-card">
-            <h3>Registrar venta manual</h3>
-            <label for="ventaFecha">Fecha de venta:</label>
-            <input type="date" id="ventaFecha" onchange="renderizarVentas()">
+  <!-- PESTAÑA 2: VENTAS -->
+  <div id="tab-ventas" class="tab-panel">
+    <div class="resumen-barra" id="resumenVentasDia">Ventas del día: 0 blíster (0 operaciones)</div>
 
-            <label for="ventaFiltro">Filtrar producto por nombre o código:</label>
-            <input type="text" id="ventaFiltro" placeholder="Escribí parte del nombre o código..." oninput="actualizarSelectorProductosVenta()">
+    <div class="form-card">
+      <h3>Registrar venta manual</h3>
+      <label for="ventaFecha">Fecha de venta:</label>
+      <input type="date" id="ventaFecha" onchange="renderizarVentas()">
 
-            <label for="ventaProducto">Producto en stock:</label>
-            <select id="ventaProducto" onchange="actualizarSelectorLotesVenta()"></select>
+      <label for="ventaFiltro">Filtrar producto por nombre o código:</label>
+      <input type="text" id="ventaFiltro" placeholder="Escribí parte del nombre o código..." oninput="actualizarSelectorProductosVenta()">
 
-            <div class="form-row">
-                <div>
-                    <label for="ventaLote">Vencimiento / lote a descontar:</label>
-                    <select id="ventaLote"></select>
-                </div>
-                <div>
-                    <label for="ventaCantidad">Cantidad de blíster vendida:</label>
-                    <input type="number" id="ventaCantidad" value="1" min="1" step="1" inputmode="numeric" onkeydown="siEnterEjecutar(event, registrarVenta)">
-                </div>
-            </div>
+      <label for="ventaProducto">Producto en stock:</label>
+      <select id="ventaProducto" onchange="actualizarSelectorLotesVenta()"></select>
 
-            <label for="ventaNota">Observación / nota (opcional):</label>
-            <input type="text" id="ventaNota" placeholder="Ej: Mostrador, obra social..." onkeydown="siEnterEjecutar(event, registrarVenta)">
-
-            <button class="btn-submit" onclick="registrarVenta()">Registrar venta y descontar stock</button>
-            <div id="ventaMsg" class="msg-estado"></div>
+      <div class="form-row">
+        <div>
+          <label for="ventaLote">Vencimiento / lote a descontar:</label>
+          <select id="ventaLote"></select>
         </div>
-
-        <div class="botones">
-            <button class="btn-excel" onclick="exportarExcel()">Exportar Excel actualizado</button>
+        <div>
+          <label for="ventaCantidad">Cantidad de blíster vendida:</label>
+          <input type="number" id="ventaCantidad" value="1" min="1" step="1" inputmode="numeric" onkeydown="siEnterEjecutar(event, registrarVenta)">
         </div>
+      </div>
 
-        <div class="filtro-linea">
-            <input type="checkbox" id="ventaSoloFecha" onchange="renderizarVentas()">
-            <label for="ventaSoloFecha">Mostrar solo las ventas de la fecha seleccionada</label>
-        </div>
+      <label for="ventaNota">Observación / nota (opcional):</label>
+      <input type="text" id="ventaNota" placeholder="Ej: Mostrador, obra social..." onkeydown="siEnterEjecutar(event, registrarVenta)">
 
-        <div class="tabla-contenedor">
-            <table id="tablaVentas">
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Código</th>
-                        <th class="col-producto">Producto</th>
-                        <th class="col-num">Blíster</th>
-                        <th>Vencimiento descontado</th>
-                        <th>Nota</th>
-                        <th class="col-num">Acción</th>
-                    </tr>
-                </thead>
-                <tbody id="cuerpoVentas"></tbody>
-            </table>
-        </div>
+      <button class="btn-submit" onclick="registrarVenta()">Registrar venta y descontar stock</button>
+      <div id="ventaMsg" class="msg-estado"></div>
     </div>
 
-    <!-- PESTAÑA 3: DROGUERÍAS -->
-    <div id="tab-droguerias" class="tab-panel">
-        <div class="resumen-barra" id="resumenDroguerias">Ingresos totales: 0 blíster</div>
-
-        <div class="form-card">
-            <h3>Ingresar entrega de droguería</h3>
-            <div class="form-row">
-                <div>
-                    <label for="drogFecha">Fecha de ingreso:</label>
-                    <input type="date" id="drogFecha" onchange="renderizarDroguerias()">
-                </div>
-                <div>
-                    <label for="drogNombre">Droguería / proveedor (opcional):</label>
-                    <input type="text" id="drogNombre" list="listaDroguerias" placeholder="Ej: Nombre de la droguería">
-                    <datalist id="listaDroguerias"></datalist>
-                </div>
-            </div>
-
-            <label for="drogExistente">Completar rápido desde un producto cargado (opcional):</label>
-            <select id="drogExistente" onchange="seleccionarProductoExistenteDrogueria()"></select>
-
-            <div class="form-row">
-                <div>
-                    <label for="drogCodigo">Código de barras:</label>
-                    <input type="text" id="drogCodigo" placeholder="Ej: 7790001112223" oninput="autocompletarNombreDrogueria()">
-                </div>
-                <div>
-                    <label for="drogProducto">Medicamento / descripción:</label>
-                    <input type="text" id="drogProducto" placeholder="Ej: Ibuprofeno 400 mg">
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div>
-                    <label for="drogCantidad">Cantidad de blíster:</label>
-                    <input type="number" id="drogCantidad" value="1" min="1" step="1" inputmode="numeric" onkeydown="siEnterEjecutar(event, registrarIngresoDrogueria)">
-                </div>
-                <div>
-                    <label for="drogVencimiento">Fecha de vencimiento (mes/año):</label>
-                    <input type="month" id="drogVencimiento" placeholder="AAAA-MM" onkeydown="siEnterEjecutar(event, registrarIngresoDrogueria)">
-                </div>
-            </div>
-
-            <button class="btn-submit" onclick="registrarIngresoDrogueria()">Agregar ingreso y sumar stock</button>
-            <div id="drogMsg" class="msg-estado"></div>
-        </div>
-
-        <div class="botones">
-            <button class="btn-excel" onclick="exportarExcel()">Exportar Excel actualizado</button>
-        </div>
-
-        <div class="filtro-linea">
-            <input type="checkbox" id="drogSoloFecha" onchange="renderizarDroguerias()">
-            <label for="drogSoloFecha">Mostrar solo los ingresos de la fecha seleccionada</label>
-        </div>
-
-        <div class="tabla-contenedor">
-            <table id="tablaDroguerias">
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Droguería</th>
-                        <th>Código</th>
-                        <th class="col-producto">Producto</th>
-                        <th class="col-num">Blíster</th>
-                        <th class="col-num">Vencimiento</th>
-                        <th class="col-num">Acción</th>
-                    </tr>
-                </thead>
-                <tbody id="cuerpoDroguerias"></tbody>
-            </table>
-        </div>
+    <div class="botones">
+      <button class="btn-excel" onclick="exportarExcel()">Exportar Excel actualizado</button>
     </div>
 
-    <!-- Ventana emergente para escaneo de cámara -->
-    <div id="modalLectura" class="modal-overlay">
-        <div class="modal-content">
-            <h3>Código escaneado</h3>
-            <p style="margin: 5px 0; font-weight: bold; color: #007bff; font-size: 16px;" id="modalCodigoTexto"></p>
-
-            <label for="inputNombre">Medicamento / Descripción (opcional):</label>
-            <input type="text" id="inputNombre" placeholder="Ej: Ibuprofeno 400 mg" onkeydown="siEnterEjecutar(event, guardarLectura)">
-
-            <label for="inputCantidad">Cantidad de blíster:</label>
-            <input type="number" id="inputCantidad" value="1" min="1" step="1" inputmode="numeric" onkeydown="siEnterEjecutar(event, guardarLectura)">
-
-            <label for="inputVencimiento">Fecha de vencimiento (mes/año):</label>
-            <input type="month" id="inputVencimiento" placeholder="AAAA-MM" onkeydown="siEnterEjecutar(event, guardarLectura)">
-
-            <div class="modal-acciones">
-                <button class="btn-cancelar" onclick="cancelarLectura()">Cancelar</button>
-                <button class="btn-guardar" onclick="guardarLectura()">Confirmar</button>
-            </div>
-        </div>
+    <div class="filtro-linea">
+      <input type="checkbox" id="ventaSoloFecha" onchange="renderizarVentas()">
+      <label for="ventaSoloFecha">Mostrar solo las ventas de la fecha seleccionada</label>
     </div>
 
-    <script>
-        const STORAGE_KEY = "stock_medicamentos_app_v2";
+    <div class="tabla-contenedor">
+      <table id="tablaVentas">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Código</th>
+            <th class="col-producto">Producto</th>
+            <th class="col-num">Blíster</th>
+            <th>Vencimiento descontado</th>
+            <th>Nota</th>
+            <th class="col-num">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpoVentas"></tbody>
+      </table>
+    </div>
+  </div>
 
-        function crearEstadoVacio() {
-            return {
-                stockInicial: {},
-                inventario: {},
-                nombresPorCodigo: {},
-                historialEscaneos: [],
-                ventas: [],
-                ingresosDrogueria: [],
-                drogueriasConocidas: [],
-                contadorOrden: 0,
-                contadorId: 0
-            };
+  <!-- PESTAÑA 3: DROGUERÍAS -->
+  <div id="tab-droguerias" class="tab-panel">
+    <div class="resumen-barra" id="resumenDroguerias">Ingresos totales: 0 blíster</div>
+
+    <div class="form-card">
+      <h3>Ingresar entrega de droguería</h3>
+      <div class="form-row">
+        <div>
+          <label for="drogFecha">Fecha de ingreso:</label>
+          <input type="date" id="drogFecha" onchange="renderizarDroguerias()">
+        </div>
+        <div>
+          <label for="drogNombre">Droguería / proveedor (opcional):</label>
+          <input type="text" id="drogNombre" list="listaDroguerias" placeholder="Ej: Nombre de la droguería">
+          <datalist id="listaDroguerias"></datalist>
+        </div>
+      </div>
+
+      <label for="drogExistente">Completar rápido desde un producto cargado (opcional):</label>
+      <select id="drogExistente" onchange="seleccionarProductoExistenteDrogueria()"></select>
+
+      <div class="form-row">
+        <div>
+          <label for="drogCodigo">Código de barras (opcional):</label>
+          <input type="text" id="drogCodigo" placeholder="Dejar vacío para usar nombre" oninput="autocompletarNombreDrogueria(); actualizarHintDrogueria();">
+        </div>
+        <div>
+          <label for="drogProducto">Medicamento / descripción:</label>
+          <input type="text" id="drogProducto" list="listaProductosNombres" placeholder="Ej: Ibuprofeno 400 mg" oninput="actualizarHintDrogueria()">
+          <datalist id="listaProductosNombres"></datalist>
+        </div>
+      </div>
+      <div id="drogCoincidenciaHint" class="hint-inline"></div>
+
+      <div class="form-row">
+        <div>
+          <label for="drogCantidad">Cantidad de blíster:</label>
+          <input type="number" id="drogCantidad" value="1" min="1" step="1" inputmode="numeric" onkeydown="siEnterEjecutar(event, registrarIngresoDrogueria)">
+        </div>
+        <div>
+          <label for="drogVencimiento">Fecha de vencimiento (mes/año):</label>
+          <input type="month" id="drogVencimiento" placeholder="AAAA-MM" onkeydown="siEnterEjecutar(event, registrarIngresoDrogueria)">
+        </div>
+      </div>
+
+      <button class="btn-submit" onclick="registrarIngresoDrogueria()">Agregar ingreso y sumar stock</button>
+      <div id="drogMsg" class="msg-estado"></div>
+    </div>
+
+    <div class="botones">
+      <button class="btn-excel" onclick="exportarExcel()">Exportar Excel actualizado</button>
+    </div>
+
+    <div class="filtro-linea">
+      <input type="checkbox" id="drogSoloFecha" onchange="renderizarDroguerias()">
+      <label for="drogSoloFecha">Mostrar solo los ingresos de la fecha seleccionada</label>
+    </div>
+
+    <div class="tabla-contenedor">
+      <table id="tablaDroguerias">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Droguería</th>
+            <th>Código</th>
+            <th class="col-producto">Producto</th>
+            <th class="col-num">Blíster</th>
+            <th class="col-num">Vencimiento</th>
+            <th class="col-num">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpoDroguerias"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Ventana emergente para escaneo de cámara -->
+  <div id="modalLectura" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Código escaneado</h3>
+      <p style="margin: 5px 0; font-weight: bold; color: #007bff; font-size: 16px;" id="modalCodigoTexto"></p>
+
+      <label for="inputNombre">Medicamento / Descripción (opcional):</label>
+      <input type="text" id="inputNombre" list="listaProductosNombres" placeholder="Ej: Ibuprofeno 400 mg" onkeydown="siEnterEjecutar(event, guardarLectura)">
+
+      <label for="inputCantidad">Cantidad de blíster:</label>
+      <input type="number" id="inputCantidad" value="1" min="1" step="1" inputmode="numeric" onkeydown="siEnterEjecutar(event, guardarLectura)">
+
+      <label for="inputVencimiento">Fecha de vencimiento (mes/año):</label>
+      <input type="month" id="inputVencimiento" placeholder="AAAA-MM" onkeydown="siEnterEjecutar(event, guardarLectura)">
+
+      <div class="modal-acciones">
+        <button class="btn-cancelar" onclick="cancelarLectura()">Cancelar</button>
+        <button class="btn-guardar" onclick="guardarLectura()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "stock_medicamentos_app_v2";
+
+    const MESES_MAP = {
+      ene: "01", jan: "01", enero: "01", january: "01",
+      feb: "02", febrero: "02", february: "02",
+      mar: "03", marzo: "03", march: "03",
+      abr: "04", apr: "04", abril: "04", april: "04",
+      may: "05", mayo: "05",
+      jun: "06", junio: "06", june: "06",
+      jul: "07", julio: "07", july: "07",
+      ago: "08", aug: "08", agosto: "08", august: "08",
+      sep: "09", set: "09", sept: "09", septiembre: "09", setiembre: "09", september: "09",
+      oct: "10", octubre: "10", october: "10",
+      nov: "11", noviembre: "11", november: "11",
+      dic: "12", dec: "12", diciembre: "12", december: "12"
+    };
+
+    function crearEstadoVacio() {
+      return {
+        stockInicial: {},
+        inventario: {},
+        nombresPorCodigo: {},
+        historialEscaneos: [],
+        ventas: [],
+        ingresosDrogueria: [],
+        drogueriasConocidas: [],
+        contadorOrden: 0,
+        contadorId: 0
+      };
+    }
+
+    let appState = cargarEstado();
+    let tabActiva = "escaner";
+    let codigoEnProceso = null;
+    let isProcessing = false;
+    let pausadoPorTab = false;
+    let intervaloPausa = null;
+    let html5QrcodeScanner = null;
+
+    function cargarEstado() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return crearEstadoVacio();
+        const parsed = JSON.parse(raw);
+        return Object.assign(crearEstadoVacio(), parsed);
+      } catch (e) {
+        return crearEstadoVacio();
+      }
+    }
+
+    function guardarEstado() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function fechaHoyLocal() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatearFechaArg(iso) {
+      const s = String(iso || "").trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+      return s || "-";
+    }
+
+    function normalizarTextoBasico(texto) {
+      return String(texto || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function normalizarNombreClave(nombre) {
+      return normalizarTextoBasico(nombre);
+    }
+
+    function esCodigoManual(codigo) {
+      return /^MANUAL-\d+$/i.test(String(codigo || "").trim());
+    }
+
+    function normalizarFechaISO(valor) {
+      const s = String(valor || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        let anio = m[3];
+        if (anio.length === 2) anio = `20${anio}`;
+        return `${anio}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      }
+      return s || fechaHoyLocal();
+    }
+
+    function parsearMesAnioDesdeTexto(valor) {
+      const limpio = String(valor || "").trim();
+      const norm = normalizarTextoBasico(limpio);
+      if (!limpio) return null;
+
+      if (norm === "sin fecha" || norm === "s/fecha" || norm === "s/f") {
+        return { key: "sin-fecha", label: "Sin fecha" };
+      }
+
+      // AAAA-MM o AAAA/MM (opcionalmente con día AAAA-MM-DD)
+      let m = norm.match(/^(\d{4})[\/\-](\d{1,2})(?:[\/\-]\d{1,2})?$/);
+      if (m) {
+        const mesNum = parseInt(m[2], 10);
+        if (mesNum >= 1 && mesNum <= 12) {
+          const mes = String(mesNum).padStart(2, "0");
+          return { key: `${m[1]}-${mes}`, label: `${mes}/${m[1]}` };
+        }
+      }
+
+      // MM/AAAA o MM-AAAA
+      m = norm.match(/^(\d{1,2})[\/\-](\d{4})$/);
+      if (m) {
+        const mesNum = parseInt(m[1], 10);
+        if (mesNum >= 1 && mesNum <= 12) {
+          const mes = String(mesNum).padStart(2, "0");
+          return { key: `${m[2]}-${mes}`, label: `${mes}/${m[2]}` };
+        }
+      }
+
+      // MM/AA o MM-AA (ej: 03/27 -> 03/2027)
+      m = norm.match(/^(\d{1,2})[\/\-](\d{2})$/);
+      if (m) {
+        const mesNum = parseInt(m[1], 10);
+        if (mesNum >= 1 && mesNum <= 12) {
+          const mes = String(mesNum).padStart(2, "0");
+          const anio = `20${m[2]}`;
+          return { key: `${anio}-${mes}`, label: `${mes}/${anio}` };
+        }
+      }
+
+      // DD/MM/AAAA o DD-MM-AAAA (agrupado por mes/año)
+      m = norm.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        const mesNum = parseInt(m[2], 10);
+        if (mesNum >= 1 && mesNum <= 12) {
+          const mes = String(mesNum).padStart(2, "0");
+          const anio = m[3].length === 2 ? `20${m[3]}` : m[3];
+          return { key: `${anio}-${mes}`, label: `${mes}/${anio}` };
+        }
+      }
+
+      // Abreviatura de mes: mar-27, mar/2027, ene 27, 2027-mar, etc.
+      m = norm.match(/^([a-z]{3,10})\.?[\s\/\-]+(\d{2,4})$/);
+      if (m && MESES_MAP[m[1]]) {
+        const mes = MESES_MAP[m[1]];
+        const anio = m[2].length === 2 ? `20${m[2]}` : m[2];
+        return { key: `${anio}-${mes}`, label: `${mes}/${anio}` };
+      }
+
+      m = norm.match(/^(\d{4})[\s\/\-]+([a-z]{3,10})\.?$/);
+      if (m && MESES_MAP[m[2]]) {
+        const mes = MESES_MAP[m[2]];
+        return { key: `${m[1]}-${mes}`, label: `${mes}/${m[1]}` };
+      }
+
+      return null;
+    }
+
+    function normalizarVencimiento(valor) {
+      const limpio = String(valor || "").trim();
+      if (!limpio || normalizarTextoBasico(limpio) === "sin fecha") {
+        return { key: "sin-fecha", label: "Sin fecha" };
+      }
+      const parsed = parsearMesAnioDesdeTexto(limpio);
+      if (parsed) return parsed;
+      return { key: `txt:${normalizarTextoBasico(limpio)}`, label: limpio };
+    }
+
+    function esFormatoFechaExcel(cell) {
+      if (!cell || cell.t !== "n") return false;
+      const fmt = String(cell.z || "").replace(/"[^"]*"/g, "").replace(/\[[^\]]*\]/g, "").toLowerCase();
+      if (fmt && fmt !== "general" && /[myd]/.test(fmt)) {
+        return true;
+      }
+      const w = String(cell.w || "").trim();
+      if (w && parsearMesAnioDesdeTexto(w)) {
+        return true;
+      }
+      return false;
+    }
+
+    function parsearFechaDeCeldaExcel(ws, r, c, date1904) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const cell = ws[addr];
+      if (!cell) return { parsed: null, texto: "", esFechaExcel: false };
+
+      if (cell.t === "n" && esFormatoFechaExcel(cell) && XLSX.SSF && typeof XLSX.SSF.parse_date_code === "function") {
+        const dt = XLSX.SSF.parse_date_code(cell.v, { date1904: Boolean(date1904) });
+        if (dt && dt.y >= 1900 && dt.m >= 1 && dt.m <= 12) {
+          const mes = String(dt.m).padStart(2, "0");
+          const dia = String(dt.d || 1).padStart(2, "0");
+          return {
+            parsed: { key: `${dt.y}-${mes}`, label: `${mes}/${dt.y}` },
+            iso: `${dt.y}-${mes}-${dia}`,
+            texto: `${mes}/${dt.y}`,
+            esFechaExcel: true
+          };
+        }
+      }
+
+      if (cell.t === "d" && cell.v instanceof Date && !isNaN(cell.v.getTime())) {
+        const y = cell.v.getFullYear();
+        const mes = String(cell.v.getMonth() + 1).padStart(2, "0");
+        const dia = String(cell.v.getDate()).padStart(2, "0");
+        return {
+          parsed: { key: `${y}-${mes}`, label: `${mes}/${y}` },
+          iso: `${y}-${mes}-${dia}`,
+          texto: `${mes}/${y}`,
+          esFechaExcel: true
+        };
+      }
+
+      const texto = leerCeldaTexto(ws, r, c, false);
+      return {
+        parsed: parsearMesAnioDesdeTexto(texto),
+        iso: normalizarFechaISO(texto),
+        texto,
+        esFechaExcel: false
+      };
+    }
+
+    function compararClavesFecha(a, b) {
+      const [keyA, labelA] = a;
+      const [keyB, labelB] = b;
+      const esMesA = /^\d{4}-\d{2}$/.test(keyA);
+      const esMesB = /^\d{4}-\d{2}$/.test(keyB);
+
+      if (esMesA && esMesB) return keyA.localeCompare(keyB);
+      if (esMesA) return -1;
+      if (esMesB) return 1;
+      if (keyA === "sin-fecha") return 1;
+      if (keyB === "sin-fecha") return -1;
+      return labelA.localeCompare(labelB, "es");
+    }
+
+    function buscarCodigoPorNombre(estado, nombre, soloManual) {
+      const clave = normalizarNombreClave(nombre);
+      if (!clave || clave === "sin descripcion") return null;
+
+      const mapas = [estado.inventario, estado.stockInicial];
+      for (const mapa of mapas) {
+        for (const [cod, datos] of Object.entries(mapa)) {
+          if (soloManual && !esCodigoManual(cod)) continue;
+          if (normalizarNombreClave(datos.nombre) === clave) return cod;
+        }
+      }
+      for (const [cod, nom] of Object.entries(estado.nombresPorCodigo)) {
+        if (soloManual && !esCodigoManual(cod)) continue;
+        if (normalizarNombreClave(nom) === clave) return cod;
+      }
+      return null;
+    }
+
+    function obtenerOCrearCodigoManual(estado, nombre) {
+      const existente = buscarCodigoPorNombre(estado, nombre, false);
+      if (existente) return existente;
+
+      let n = 1;
+      while (true) {
+        const candidato = `MANUAL-${String(n).padStart(3, "0")}`;
+        if (
+          !estado.inventario[candidato] &&
+          !estado.stockInicial[candidato] &&
+          !estado.nombresPorCodigo[candidato]
+        ) {
+          return candidato;
+        }
+        n++;
+      }
+    }
+
+    function migrarCodigoEnMapa(mapa, origen, destino) {
+      if (!mapa[origen]) return;
+      const orig = mapa[origen];
+      if (!mapa[destino]) {
+        mapa[destino] = {
+          nombre: orig.nombre,
+          vencimientos: {},
+          ultimoOrden: orig.ultimoOrden || 0
+        };
+      } else {
+        if ((!mapa[destino].nombre || mapa[destino].nombre === "Sin descripción") && orig.nombre) {
+          mapa[destino].nombre = orig.nombre;
+        }
+        mapa[destino].ultimoOrden = Math.max(mapa[destino].ultimoOrden || 0, orig.ultimoOrden || 0);
+      }
+
+      for (const [keyVenc, info] of Object.entries(orig.vencimientos)) {
+        if (!mapa[destino].vencimientos[keyVenc]) {
+          mapa[destino].vencimientos[keyVenc] = { label: info.label, cantidad: 0 };
+        }
+        mapa[destino].vencimientos[keyVenc].cantidad += info.cantidad;
+      }
+      delete mapa[origen];
+    }
+
+    function vincularCodigoManualAReal(codigoManual, codigoReal, nombreNuevo) {
+      if (!codigoManual || !codigoReal || codigoManual === codigoReal) return;
+
+      const nombreFinal = (nombreNuevo && nombreNuevo !== "Sin descripción")
+        ? nombreNuevo
+        : (appState.nombresPorCodigo[codigoManual]
+          || appState.inventario[codigoManual]?.nombre
+          || appState.stockInicial[codigoManual]?.nombre
+          || "Sin descripción");
+
+      migrarCodigoEnMapa(appState.stockInicial, codigoManual, codigoReal);
+      migrarCodigoEnMapa(appState.inventario, codigoManual, codigoReal);
+
+      delete appState.nombresPorCodigo[codigoManual];
+      appState.nombresPorCodigo[codigoReal] = nombreFinal;
+
+      for (const h of appState.historialEscaneos) {
+        if (h.codigo === codigoManual) h.codigo = codigoReal;
+      }
+      for (const v of appState.ventas) {
+        if (v.codigo === codigoManual) v.codigo = codigoReal;
+      }
+      for (const ing of appState.ingresosDrogueria) {
+        if (ing.codigo === codigoManual) ing.codigo = codigoReal;
+      }
+    }
+
+    function sumarEnMapa(mapa, codigo, nombre, keyVenc, labelVenc, cantidad, actualizarOrden, estadoRef) {
+      const st = estadoRef || appState;
+      if (!mapa[codigo]) {
+        mapa[codigo] = {
+          nombre: nombre || "Sin descripción",
+          vencimientos: {},
+          ultimoOrden: 0
+        };
+      } else if (nombre && nombre !== "Sin descripción") {
+        mapa[codigo].nombre = nombre;
+      }
+
+      if (!mapa[codigo].vencimientos[keyVenc]) {
+        mapa[codigo].vencimientos[keyVenc] = { label: labelVenc, cantidad: 0 };
+      }
+      mapa[codigo].vencimientos[keyVenc].cantidad += cantidad;
+
+      if (actualizarOrden) {
+        st.contadorOrden++;
+        mapa[codigo].ultimoOrden = st.contadorOrden;
+      }
+    }
+
+    function restarDeMapa(mapa, codigo, keyVenc, cantidad) {
+      if (!mapa[codigo] || !mapa[codigo].vencimientos[keyVenc]) return false;
+      if (mapa[codigo].vencimientos[keyVenc].cantidad < cantidad) return false;
+
+      mapa[codigo].vencimientos[keyVenc].cantidad -= cantidad;
+      if (mapa[codigo].vencimientos[keyVenc].cantidad <= 0) {
+        delete mapa[codigo].vencimientos[keyVenc];
+      }
+      if (Object.keys(mapa[codigo].vencimientos).length === 0) {
+        delete mapa[codigo];
+      }
+      return true;
+    }
+
+    function totalUnidadesMapa(mapa) {
+      let total = 0;
+      for (const datos of Object.values(mapa)) {
+        for (const info of Object.values(datos.vencimientos)) {
+          total += info.cantidad;
+        }
+      }
+      return total;
+    }
+
+    function totalUnidadesCodigo(datos) {
+      let total = 0;
+      for (const info of Object.values(datos.vencimientos)) {
+        total += info.cantidad;
+      }
+      return total;
+    }
+
+    function obtenerDatosMatriz(mapa) {
+      const mapaFechas = new Map();
+      for (const datos of Object.values(mapa)) {
+        for (const [key, info] of Object.entries(datos.vencimientos)) {
+          if (!mapaFechas.has(key)) {
+            mapaFechas.set(key, info.label);
+          }
+        }
+      }
+
+      const columnasFecha = Array.from(mapaFechas.entries()).sort(compararClavesFecha);
+      const filasOrdenadas = Object.entries(mapa).sort((a, b) => {
+        return (b[1].ultimoOrden || 0) - (a[1].ultimoOrden || 0);
+      });
+
+      return { columnasFecha, filasOrdenadas };
+    }
+
+    function mostrarMensaje(elementId, texto, tipo) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = texto;
+      el.className = `msg-estado ${tipo}`;
+    }
+
+    function ocultarMensaje(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = "";
+      el.className = "msg-estado";
+    }
+
+    function siEnterEjecutar(event, callback) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        callback();
+      }
+    }
+
+    function estaEscaneando() {
+      if (!html5QrcodeScanner || typeof html5QrcodeScanner.getState !== "function") return false;
+      if (typeof Html5QrcodeScannerState === "undefined") return false;
+      try {
+        return html5QrcodeScanner.getState() === Html5QrcodeScannerState.SCANNING;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function estaPausado() {
+      if (!html5QrcodeScanner || typeof html5QrcodeScanner.getState !== "function") return false;
+      if (typeof Html5QrcodeScannerState === "undefined") return false;
+      try {
+        return html5QrcodeScanner.getState() === Html5QrcodeScannerState.PAUSED;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function cambiarTab(nuevaTab) {
+      if (tabActiva === nuevaTab) return;
+
+      if (tabActiva === "escaner" && nuevaTab !== "escaner") {
+        if (estaEscaneando()) {
+          try {
+            html5QrcodeScanner.pause(true);
+            pausadoPorTab = true;
+          } catch (e) {}
+        }
+      }
+
+      tabActiva = nuevaTab;
+      for (const nombre of ["escaner", "ventas", "droguerias"]) {
+        document.getElementById(`tab-${nombre}`).classList.toggle("activo", nombre === nuevaTab);
+        document.getElementById(`tabBtn-${nombre}`).classList.toggle("activo", nombre === nuevaTab);
+      }
+
+      if (nuevaTab === "escaner") {
+        if (pausadoPorTab && !isProcessing && estaPausado()) {
+          try { html5QrcodeScanner.resume(); } catch (e) {}
+        }
+        pausadoPorTab = false;
+      } else if (nuevaTab === "ventas") {
+        actualizarSelectorProductosVenta();
+        renderizarVentas();
+      } else if (nuevaTab === "droguerias") {
+        actualizarSelectorExistenteDrogueria();
+        actualizarDatalists();
+        actualizarHintDrogueria();
+        renderizarDroguerias();
+      }
+    }
+
+    // ---- PESTAÑA 1: ESCÁNER Y STOCK ----
+    function onScanSuccess(decodedText) {
+      if (isProcessing || tabActiva !== "escaner") return;
+      isProcessing = true;
+
+      try {
+        if (estaEscaneando() || typeof Html5QrcodeScannerState === "undefined") {
+          html5QrcodeScanner.pause(true);
+        }
+      } catch (e) {}
+
+      codigoEnProceso = decodedText;
+      document.getElementById("modalCodigoTexto").textContent = `Código: ${decodedText}`;
+
+      const inputNombre = document.getElementById("inputNombre");
+      const inputCantidad = document.getElementById("inputCantidad");
+      const inputVencimiento = document.getElementById("inputVencimiento");
+
+      inputNombre.value = appState.nombresPorCodigo[decodedText] || "";
+      inputCantidad.value = "1";
+      inputVencimiento.value = "";
+
+      document.getElementById("modalLectura").style.display = "flex";
+
+      setTimeout(() => {
+        if (appState.nombresPorCodigo[decodedText]) {
+          inputCantidad.focus();
+          inputCantidad.select();
+        } else {
+          inputNombre.focus();
+        }
+      }, 150);
+    }
+
+    function guardarLectura() {
+      if (!codigoEnProceso) return;
+
+      let codigoFinal = codigoEnProceso;
+      let nombreProducto = document.getElementById("inputNombre").value.trim();
+      let cantidadBlister = parseInt(document.getElementById("inputCantidad").value, 10);
+      const { key: keyVencimiento, label: labelVencimiento } = normalizarVencimiento(
+        document.getElementById("inputVencimiento").value
+      );
+
+      if (!nombreProducto) {
+        nombreProducto = appState.nombresPorCodigo[codigoFinal] || "Sin descripción";
+      }
+
+      if (isNaN(cantidadBlister) || cantidadBlister < 1) {
+        cantidadBlister = 1;
+      }
+
+      // Si el código escaneado es nuevo pero coincide el nombre con un producto cargado sin código, ofrecer vincularlos
+      const yaExisteReal = Boolean(
+        appState.inventario[codigoFinal] || appState.stockInicial[codigoFinal] || appState.nombresPorCodigo[codigoFinal]
+      );
+      if (!yaExisteReal && nombreProducto !== "Sin descripción") {
+        const codManual = buscarCodigoPorNombre(appState, nombreProducto, true);
+        if (codManual) {
+          const nomPrevio = appState.inventario[codManual]?.nombre
+            || appState.stockInicial[codManual]?.nombre
+            || appState.nombresPorCodigo[codManual]
+            || nombreProducto;
+          if (confirm(`Ya existe "${nomPrevio}" cargado sin código (${codManual}).\n¿Querés vincular el código ${codigoFinal} a esa misma fila para no duplicarlo?`)) {
+            vincularCodigoManualAReal(codManual, codigoFinal, nombreProducto);
+          }
+        }
+      }
+
+      if (nombreProducto !== "Sin descripción") {
+        appState.nombresPorCodigo[codigoFinal] = nombreProducto;
+      }
+
+      sumarEnMapa(appState.stockInicial, codigoFinal, nombreProducto, keyVencimiento, labelVencimiento, cantidadBlister, true);
+      sumarEnMapa(appState.inventario, codigoFinal, nombreProducto, keyVencimiento, labelVencimiento, cantidadBlister, true);
+
+      appState.historialEscaneos.push({
+        codigo: codigoFinal,
+        keyVencimiento: keyVencimiento,
+        labelVencimiento: labelVencimiento,
+        cantidadSumada: cantidadBlister
+      });
+
+      codigoEnProceso = null;
+      document.getElementById("modalLectura").style.display = "none";
+      guardarEstado();
+      iniciarConteoRegresivo();
+    }
+
+    function cancelarLectura() {
+      codigoEnProceso = null;
+      document.getElementById("modalLectura").style.display = "none";
+      isProcessing = false;
+      if (tabActiva === "escaner" && (estaPausado() || typeof Html5QrcodeScannerState === "undefined")) {
+        try { html5QrcodeScanner.resume(); } catch (e) {}
+      }
+    }
+
+    function iniciarConteoRegresivo() {
+      refrescarTodo();
+      const estadoDiv = document.getElementById("estado");
+      estadoDiv.style.color = "red";
+
+      clearInterval(intervaloPausa);
+      let segundosRestantes = 5;
+      estadoDiv.textContent = `¡AGREGADO! Espera ${segundosRestantes}s...`;
+
+      intervaloPausa = setInterval(() => {
+        segundosRestantes--;
+        if (segundosRestantes > 0) {
+          estadoDiv.textContent = `¡AGREGADO! Espera ${segundosRestantes}s...`;
+        } else {
+          clearInterval(intervaloPausa);
+          estadoDiv.style.color = "#28a745";
+          estadoDiv.textContent = "Listo para escanear";
+          isProcessing = false;
+          if (tabActiva === "escaner" && (estaPausado() || typeof Html5QrcodeScannerState === "undefined")) {
+            try { html5QrcodeScanner.resume(); } catch (e) {}
+          } else if (tabActiva !== "escaner") {
+            pausadoPorTab = true;
+          }
+        }
+      }, 1000);
+    }
+
+    function borrarUltimaLectura() {
+      if (appState.historialEscaneos.length === 0) {
+        mostrarMensaje("stockMsg", "No hay lecturas de escáner en esta sesión para borrar.", "err");
+        return;
+      }
+
+      const ultima = appState.historialEscaneos[appState.historialEscaneos.length - 1];
+      const { codigo, keyVencimiento, cantidadSumada } = ultima;
+
+      const dispActual = appState.inventario[codigo]?.vencimientos[keyVencimiento]?.cantidad || 0;
+      if (dispActual < cantidadSumada) {
+        mostrarMensaje(
+          "stockMsg",
+          "No se puede deshacer la última lectura porque parte de esos blíster ya se descontaron en Ventas. Eliminá primero esa venta.",
+          "err"
+        );
+        return;
+      }
+
+      appState.historialEscaneos.pop();
+      restarDeMapa(appState.inventario, codigo, keyVencimiento, cantidadSumada);
+      restarDeMapa(appState.stockInicial, codigo, keyVencimiento, cantidadSumada);
+
+      guardarEstado();
+      refrescarTodo();
+      mostrarMensaje("stockMsg", `Se borró la última lectura (${codigo}: −${cantidadSumada} blíster).`, "ok");
+
+      clearInterval(intervaloPausa);
+      codigoEnProceso = null;
+      document.getElementById("modalLectura").style.display = "none";
+      isProcessing = false;
+
+      const estadoDiv = document.getElementById("estado");
+      estadoDiv.style.color = "#28a745";
+      estadoDiv.textContent = "Listo para escanear";
+
+      if (tabActiva === "escaner" && (estaPausado() || typeof Html5QrcodeScannerState === "undefined")) {
+        try { html5QrcodeScanner.resume(); } catch (e) {}
+      }
+    }
+
+    function actualizarResumenGeneral() {
+      const totIni = totalUnidadesMapa(appState.stockInicial);
+      const totAct = totalUnidadesMapa(appState.inventario);
+      const totVentas = appState.ventas.reduce((acc, v) => acc + v.cantidad, 0);
+      const totIngresos = appState.ingresosDrogueria.reduce((acc, i) => acc + i.cantidad, 0);
+
+      document.getElementById("resInicial").textContent = String(totIni);
+      document.getElementById("resIngresos").textContent = String(totIngresos);
+      document.getElementById("resVentas").textContent = String(totVentas);
+      document.getElementById("resActual").textContent = String(totAct);
+    }
+
+    function actualizarTablaStock() {
+      const encabezado = document.getElementById("encabezadoTabla");
+      const tbody = document.getElementById("cuerpoTabla");
+      const filtroRaw = document.getElementById("stockFiltro") ? document.getElementById("stockFiltro").value : "";
+      const filtro = normalizarTextoBasico(filtroRaw);
+
+      encabezado.innerHTML = "";
+      tbody.innerHTML = "";
+
+      const { columnasFecha, filasOrdenadas } = obtenerDatosMatriz(appState.inventario);
+      const filasVisibles = filtro
+        ? filasOrdenadas.filter(([codigo, datos]) =>
+          normalizarTextoBasico(codigo).includes(filtro) ||
+          normalizarTextoBasico(datos.nombre).includes(filtro)
+        )
+        : filasOrdenadas;
+
+      const thCodigo = document.createElement("th");
+      thCodigo.textContent = "Código";
+      encabezado.appendChild(thCodigo);
+
+      const thProducto = document.createElement("th");
+      thProducto.textContent = "Producto";
+      thProducto.className = "col-producto";
+      encabezado.appendChild(thProducto);
+
+      const thTotal = document.createElement("th");
+      thTotal.textContent = "Total blíster";
+      thTotal.className = "col-num";
+      encabezado.appendChild(thTotal);
+
+      if (columnasFecha.length === 0) {
+        const thVenc = document.createElement("th");
+        thVenc.textContent = "Vencimientos";
+        thVenc.className = "col-num";
+        encabezado.appendChild(thVenc);
+      } else {
+        for (const [, label] of columnasFecha) {
+          const thFecha = document.createElement("th");
+          thFecha.textContent = label;
+          thFecha.className = "col-num";
+          encabezado.appendChild(thFecha);
+        }
+      }
+
+      if (filasVisibles.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = Math.max(4, 3 + columnasFecha.length);
+        td.className = "tabla-vacia";
+        td.textContent = filtro
+          ? "No se encontraron productos que coincidan con la búsqueda."
+          : "No hay productos en stock. Escaneá un código, cargá un Excel o agregá un ingreso en Droguerías.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const [codigo, datos] of filasVisibles) {
+        const tr = document.createElement("tr");
+
+        const tdCodigo = document.createElement("td");
+        tdCodigo.textContent = String(codigo);
+        tr.appendChild(tdCodigo);
+
+        const tdNombre = document.createElement("td");
+        tdNombre.textContent = datos.nombre;
+        tdNombre.className = "col-producto";
+        tr.appendChild(tdNombre);
+
+        let total = 0;
+        const celdasFecha = [];
+        for (const [keyFecha] of columnasFecha) {
+          const tdFecha = document.createElement("td");
+          tdFecha.className = "col-num";
+          const info = datos.vencimientos[keyFecha];
+          if (info) {
+            tdFecha.textContent = String(info.cantidad);
+            total += info.cantidad;
+          } else {
+            tdFecha.textContent = "";
+          }
+          celdasFecha.push(tdFecha);
         }
 
-        let appState = cargarEstado();
-        let tabActiva = "escaner";
-        let codigoEnProceso = null;
-        let isProcessing = false;
-        let pausadoPorTab = false;
-        let intervaloPausa = null;
-        let html5QrcodeScanner = null;
+        const tdTotal = document.createElement("td");
+        tdTotal.textContent = String(total);
+        tdTotal.className = "col-total";
+        tr.appendChild(tdTotal);
 
-        function cargarEstado() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return crearEstadoVacio();
-                const parsed = JSON.parse(raw);
-                return Object.assign(crearEstadoVacio(), parsed);
-            } catch (e) {
-                return crearEstadoVacio();
-            }
+        for (const tdFecha of celdasFecha) {
+          tr.appendChild(tdFecha);
         }
 
-        function guardarEstado() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (e) {}
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ---- PESTAÑA 2: VENTAS ----
+    function actualizarSelectorProductosVenta() {
+      const select = document.getElementById("ventaProducto");
+      const filtro = normalizarTextoBasico(document.getElementById("ventaFiltro").value || "");
+      const seleccionPrevia = select.value;
+
+      select.innerHTML = "";
+
+      const entradas = Object.entries(appState.inventario)
+        .map(([codigo, datos]) => ({
+          codigo,
+          nombre: datos.nombre,
+          total: totalUnidadesCodigo(datos)
+        }))
+        .filter(item => item.total > 0)
+        .filter(item => {
+          if (!filtro) return true;
+          return normalizarTextoBasico(item.codigo).includes(filtro) ||
+            normalizarTextoBasico(item.nombre).includes(filtro);
+        })
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+      if (entradas.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = filtro ? "Sin coincidencias en stock" : "No hay stock disponible";
+        select.appendChild(opt);
+        actualizarSelectorLotesVenta();
+        return;
+      }
+
+      if (entradas.length > 1) {
+        const optPlaceholder = document.createElement("option");
+        optPlaceholder.value = "";
+        optPlaceholder.textContent = "-- Seleccioná un medicamento --";
+        select.appendChild(optPlaceholder);
+      }
+
+      for (const item of entradas) {
+        const opt = document.createElement("option");
+        opt.value = item.codigo;
+        opt.textContent = `${item.nombre} — ${item.codigo} (disp: ${item.total})`;
+        select.appendChild(opt);
+      }
+
+      if (entradas.some(e => e.codigo === seleccionPrevia)) {
+        select.value = seleccionPrevia;
+      } else if (entradas.length === 1) {
+        select.value = entradas[0].codigo;
+      }
+
+      actualizarSelectorLotesVenta();
+    }
+
+    function actualizarSelectorLotesVenta() {
+      const codigo = document.getElementById("ventaProducto").value;
+      const selectLote = document.getElementById("ventaLote");
+      selectLote.innerHTML = "";
+
+      if (!codigo || !appState.inventario[codigo]) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Seleccioná un producto";
+        selectLote.appendChild(opt);
+        return;
+      }
+
+      const datos = appState.inventario[codigo];
+      const total = totalUnidadesCodigo(datos);
+      const lotes = Object.entries(datos.vencimientos)
+        .sort((a, b) => compararClavesFecha([a[0], a[1].label], [b[0], b[1].label]));
+
+      const optAuto = document.createElement("option");
+      optAuto.value = "__AUTO__";
+      optAuto.textContent = `Automático: vence primero (disp: ${total})`;
+      selectLote.appendChild(optAuto);
+
+      for (const [key, info] of lotes) {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = `${info.label} (disp: ${info.cantidad})`;
+        selectLote.appendChild(opt);
+      }
+    }
+
+    function registrarVenta() {
+      ocultarMensaje("ventaMsg");
+      const fecha = document.getElementById("ventaFecha").value || fechaHoyLocal();
+      const codigo = document.getElementById("ventaProducto").value;
+      const loteElegido = document.getElementById("ventaLote").value;
+      const cantidad = parseInt(document.getElementById("ventaCantidad").value, 10);
+      const nota = document.getElementById("ventaNota").value.trim();
+
+      if (!codigo || !appState.inventario[codigo]) {
+        mostrarMensaje("ventaMsg", "Seleccioná un medicamento con stock disponible.", "err");
+        return;
+      }
+      if (isNaN(cantidad) || cantidad < 1) {
+        mostrarMensaje("ventaMsg", "Ingresá una cantidad válida de blíster (1 o más).", "err");
+        return;
+      }
+
+      const datos = appState.inventario[codigo];
+      const nombreProducto = datos.nombre;
+      const lotesDescontados = [];
+
+      if (loteElegido === "__AUTO__") {
+        const disponibleTotal = totalUnidadesCodigo(datos);
+        if (cantidad > disponibleTotal) {
+          mostrarMensaje("ventaMsg", `Stock insuficiente: hay ${disponibleTotal} blíster disponibles de ${nombreProducto}.`, "err");
+          return;
         }
 
-        function fechaHoyLocal() {
-            const d = new Date();
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, "0");
-            const day = String(d.getDate()).padStart(2, "0");
-            return `${y}-${m}-${day}`;
+        const lotesOrdenados = Object.entries(datos.vencimientos)
+          .sort((a, b) => compararClavesFecha([a[0], a[1].label], [b[0], b[1].label]));
+
+        let restante = cantidad;
+        for (const [key, info] of lotesOrdenados) {
+          if (restante <= 0) break;
+          const tomar = Math.min(info.cantidad, restante);
+          lotesDescontados.push({ key, label: info.label, cantidad: tomar });
+          restante -= tomar;
+        }
+      } else {
+        const info = datos.vencimientos[loteElegido];
+        if (!info) {
+          mostrarMensaje("ventaMsg", "El vencimiento seleccionado ya no está disponible.", "err");
+          return;
+        }
+        if (cantidad > info.cantidad) {
+          mostrarMensaje("ventaMsg", `Stock insuficiente en ${info.label}: hay ${info.cantidad} blíster disponibles.`, "err");
+          return;
+        }
+        lotesDescontados.push({ key: loteElegido, label: info.label, cantidad });
+      }
+
+      for (const item of lotesDescontados) {
+        restarDeMapa(appState.inventario, codigo, item.key, item.cantidad);
+      }
+
+      appState.contadorId++;
+      appState.ventas.unshift({
+        id: appState.contadorId,
+        fecha,
+        codigo,
+        producto: nombreProducto,
+        cantidad,
+        lotes: lotesDescontados,
+        nota
+      });
+
+      document.getElementById("ventaCantidad").value = "1";
+      document.getElementById("ventaNota").value = "";
+      document.getElementById("ventaFiltro").value = "";
+
+      guardarEstado();
+      refrescarTodo();
+
+      const detalle = lotesDescontados.map(l => `${l.label} (${l.cantidad})`).join(", ");
+      mostrarMensaje("ventaMsg", `Venta registrada: ${nombreProducto} (−${cantidad} blíster de ${detalle}).`, "ok");
+    }
+
+    function eliminarVenta(id) {
+      const idx = appState.ventas.findIndex(v => v.id === id);
+      if (idx === -1) return;
+      const venta = appState.ventas[idx];
+
+      if (!confirm(`¿Eliminar esta venta de ${venta.producto} (${venta.cantidad} blíster) y devolver el stock?`)) {
+        return;
+      }
+
+      for (const l of venta.lotes) {
+        sumarEnMapa(appState.inventario, venta.codigo, venta.producto, l.key, l.label, l.cantidad, true);
+      }
+      appState.ventas.splice(idx, 1);
+
+      guardarEstado();
+      refrescarTodo();
+      mostrarMensaje("ventaMsg", `Venta eliminada. Se devolvieron ${venta.cantidad} blíster de ${venta.producto} al stock.`, "ok");
+    }
+
+    function renderizarVentas() {
+      const fechaSel = document.getElementById("ventaFecha").value || fechaHoyLocal();
+      const soloFecha = document.getElementById("ventaSoloFecha").checked;
+
+      const ventasDia = appState.ventas.filter(v => v.fecha === fechaSel);
+      const blisterDia = ventasDia.reduce((acc, v) => acc + v.cantidad, 0);
+      document.getElementById("resumenVentasDia").textContent =
+        `Ventas del ${formatearFechaArg(fechaSel)}: ${blisterDia} blíster (${ventasDia.length} ${ventasDia.length === 1 ? "operación" : "operaciones"})`;
+
+      const tbody = document.getElementById("cuerpoVentas");
+      tbody.innerHTML = "";
+
+      const lista = soloFecha ? ventasDia : appState.ventas;
+      if (lista.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.className = "tabla-vacia";
+        td.textContent = soloFecha ? "Sin ventas cargadas en esa fecha." : "Todavía no registraste ventas.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const v of lista) {
+        const tr = document.createElement("tr");
+        const textoLotes = (v.lotes || []).map(l => `${l.label} (${l.cantidad})`).join(", ");
+
+        const celdas = [
+          { txt: formatearFechaArg(v.fecha), cls: "" },
+          { txt: String(v.codigo), cls: "" },
+          { txt: v.producto, cls: "col-producto" },
+          { txt: String(v.cantidad), cls: "col-num" },
+          { txt: textoLotes, cls: "" },
+          { txt: v.nota || "", cls: "" }
+        ];
+
+        for (const c of celdas) {
+          const td = document.createElement("td");
+          td.textContent = c.txt;
+          if (c.cls) td.className = c.cls;
+          tr.appendChild(td);
         }
 
-        function formatearFechaArg(iso) {
-            const s = String(iso || "").trim();
-            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-            if (m) return `${m[3]}/${m[2]}/${m[1]}`;
-            return s || "-";
+        const tdAcc = document.createElement("td");
+        tdAcc.className = "col-num";
+        const btn = document.createElement("button");
+        btn.className = "btn-fila-del";
+        btn.textContent = "Eliminar";
+        btn.onclick = () => eliminarVenta(v.id);
+        tdAcc.appendChild(btn);
+        tr.appendChild(tdAcc);
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ---- PESTAÑA 3: DROGUERÍAS ----
+    function obtenerCatalogoProductos() {
+      const mapaProductos = new Map();
+      for (const [codigo, nombre] of Object.entries(appState.nombresPorCodigo)) {
+        mapaProductos.set(codigo, nombre);
+      }
+      for (const [codigo, datos] of Object.entries(appState.inventario)) {
+        mapaProductos.set(codigo, datos.nombre);
+      }
+      for (const [codigo, datos] of Object.entries(appState.stockInicial)) {
+        if (!mapaProductos.has(codigo)) mapaProductos.set(codigo, datos.nombre);
+      }
+      return Array.from(mapaProductos.entries()).sort((a, b) => a[1].localeCompare(b[1], "es"));
+    }
+
+    function actualizarSelectorExistenteDrogueria() {
+      const select = document.getElementById("drogExistente");
+      select.innerHTML = "";
+
+      const optVacio = document.createElement("option");
+      optVacio.value = "";
+      optVacio.textContent = "-- Nuevo producto o elegir existente --";
+      select.appendChild(optVacio);
+
+      for (const [codigo, nombre] of obtenerCatalogoProductos()) {
+        const opt = document.createElement("option");
+        opt.value = codigo;
+        opt.textContent = `${nombre} — ${codigo}`;
+        select.appendChild(opt);
+      }
+    }
+
+    function actualizarDatalists() {
+      const dlDrog = document.getElementById("listaDroguerias");
+      dlDrog.innerHTML = "";
+      for (const nombre of appState.drogueriasConocidas) {
+        const opt = document.createElement("option");
+        opt.value = nombre;
+        dlDrog.appendChild(opt);
+      }
+
+      const dlProd = document.getElementById("listaProductosNombres");
+      if (dlProd) {
+        dlProd.innerHTML = "";
+        const nombresVistos = new Set();
+        for (const [, nombre] of obtenerCatalogoProductos()) {
+          const clave = normalizarNombreClave(nombre);
+          if (!clave || clave === "sin descripcion" || nombresVistos.has(clave)) continue;
+          nombresVistos.add(clave);
+          const opt = document.createElement("option");
+          opt.value = nombre;
+          dlProd.appendChild(opt);
+        }
+      }
+    }
+
+    function seleccionarProductoExistenteDrogueria() {
+      const codigo = document.getElementById("drogExistente").value;
+      if (!codigo) return;
+      document.getElementById("drogCodigo").value = codigo;
+      const nombre = appState.inventario[codigo]?.nombre
+        || appState.stockInicial[codigo]?.nombre
+        || appState.nombresPorCodigo[codigo]
+        || "";
+      document.getElementById("drogProducto").value = nombre;
+      actualizarHintDrogueria();
+      document.getElementById("drogCantidad").focus();
+      document.getElementById("drogCantidad").select();
+    }
+
+    function autocompletarNombreDrogueria() {
+      const codigo = document.getElementById("drogCodigo").value.trim();
+      if (!codigo) return;
+      const nombre = appState.inventario[codigo]?.nombre
+        || appState.stockInicial[codigo]?.nombre
+        || appState.nombresPorCodigo[codigo];
+      if (nombre && !document.getElementById("drogProducto").value.trim()) {
+        document.getElementById("drogProducto").value = nombre;
+      }
+    }
+
+    function actualizarHintDrogueria() {
+      const hint = document.getElementById("drogCoincidenciaHint");
+      if (!hint) return;
+      const codigo = document.getElementById("drogCodigo").value.trim();
+      const producto = document.getElementById("drogProducto").value.trim();
+
+      if (!producto) {
+        hint.textContent = "";
+        return;
+      }
+
+      if (!codigo) {
+        const codExistente = buscarCodigoPorNombre(appState, producto, false);
+        if (codExistente) {
+          const nomExistente = appState.inventario[codExistente]?.nombre
+            || appState.stockInicial[codExistente]?.nombre
+            || appState.nombresPorCodigo[codExistente]
+            || producto;
+          hint.textContent = `Coincide con "${nomExistente}" (${codExistente}): al guardar se sumará a esa misma fila.`;
+        } else {
+          hint.textContent = "Producto nuevo: se guardará con código interno automático.";
+        }
+      } else {
+        const yaExiste = Boolean(
+          appState.inventario[codigo] || appState.stockInicial[codigo] || appState.nombresPorCodigo[codigo]
+        );
+        const codManual = !yaExiste ? buscarCodigoPorNombre(appState, producto, true) : null;
+        if (codManual) {
+          const nomPrevio = appState.inventario[codManual]?.nombre
+            || appState.stockInicial[codManual]?.nombre
+            || appState.nombresPorCodigo[codManual]
+            || producto;
+          hint.textContent = `Existe "${nomPrevio}" sin código (${codManual}): al guardar te preguntará si querés vincularlo.`;
+        } else {
+          hint.textContent = "";
+        }
+      }
+    }
+
+    function registrarIngresoDrogueria() {
+      ocultarMensaje("drogMsg");
+      const fecha = document.getElementById("drogFecha").value || fechaHoyLocal();
+      const drogueria = document.getElementById("drogNombre").value.trim();
+      let codigo = document.getElementById("drogCodigo").value.trim();
+      let producto = document.getElementById("drogProducto").value.trim();
+      const cantidad = parseInt(document.getElementById("drogCantidad").value, 10);
+      const { key: keyVencimiento, label: labelVencimiento } = normalizarVencimiento(
+        document.getElementById("drogVencimiento").value
+      );
+
+      if (!codigo && !producto) {
+        mostrarMensaje("drogMsg", "Ingresá el código de barras o el nombre del medicamento.", "err");
+        return;
+      }
+      if (isNaN(cantidad) || cantidad < 1) {
+        mostrarMensaje("drogMsg", "Ingresá una cantidad válida de blíster (1 o más).", "err");
+        return;
+      }
+
+      if (!codigo) {
+        codigo = obtenerOCrearCodigoManual(appState, producto);
+      } else if (producto) {
+        const yaExiste = Boolean(
+          appState.inventario[codigo] || appState.stockInicial[codigo] || appState.nombresPorCodigo[codigo]
+        );
+        if (!yaExiste) {
+          const codManual = buscarCodigoPorNombre(appState, producto, true);
+          if (codManual) {
+            const nomPrevio = appState.inventario[codManual]?.nombre
+              || appState.stockInicial[codManual]?.nombre
+              || appState.nombresPorCodigo[codManual]
+              || producto;
+            if (confirm(`Ya existe "${nomPrevio}" cargado sin código (${codManual}).\n¿Querés vincular el código ${codigo} a esa misma fila para no duplicarlo?`)) {
+              vincularCodigoManualAReal(codManual, codigo, producto);
+            }
+          }
+        }
+      }
+
+      if (!producto) {
+        producto = appState.nombresPorCodigo[codigo]
+          || appState.inventario[codigo]?.nombre
+          || appState.stockInicial[codigo]?.nombre
+          || "Sin descripción";
+      }
+
+      appState.nombresPorCodigo[codigo] = producto;
+      if (drogueria && !appState.drogueriasConocidas.some(d => d.toLowerCase() === drogueria.toLowerCase())) {
+        appState.drogueriasConocidas.push(drogueria);
+      }
+
+      sumarEnMapa(appState.inventario, codigo, producto, keyVencimiento, labelVencimiento, cantidad, true);
+
+      appState.contadorId++;
+      appState.ingresosDrogueria.unshift({
+        id: appState.contadorId,
+        fecha,
+        drogueria: drogueria || "Sin especificar",
+        codigo,
+        producto,
+        cantidad,
+        keyVencimiento,
+        labelVencimiento
+      });
+
+      document.getElementById("drogExistente").value = "";
+      document.getElementById("drogCodigo").value = "";
+      document.getElementById("drogProducto").value = "";
+      document.getElementById("drogCantidad").value = "1";
+      document.getElementById("drogVencimiento").value = "";
+      document.getElementById("drogCoincidenciaHint").textContent = "";
+
+      guardarEstado();
+      refrescarTodo();
+      mostrarMensaje("drogMsg", `Ingreso registrado: ${producto} (+${cantidad} blíster, vence ${labelVencimiento}).`, "ok");
+    }
+
+    function eliminarIngresoDrogueria(id) {
+      const idx = appState.ingresosDrogueria.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const ing = appState.ingresosDrogueria[idx];
+
+      const dispActual = appState.inventario[ing.codigo]?.vencimientos[ing.keyVencimiento]?.cantidad || 0;
+      if (dispActual < ing.cantidad) {
+        mostrarMensaje(
+          "drogMsg",
+          `No se puede eliminar este ingreso porque parte de esos blíster (${ing.labelVencimiento}) ya fueron descontados en Ventas. Eliminá primero la venta.`,
+          "err"
+        );
+        return;
+      }
+
+      if (!confirm(`¿Eliminar este ingreso de ${ing.producto} (${ing.cantidad} blíster, venc. ${ing.labelVencimiento}) y descontarlo del stock?`)) {
+        return;
+      }
+
+      restarDeMapa(appState.inventario, ing.codigo, ing.keyVencimiento, ing.cantidad);
+      appState.ingresosDrogueria.splice(idx, 1);
+
+      guardarEstado();
+      refrescarTodo();
+      mostrarMensaje("drogMsg", `Ingreso eliminado. Se descontaron ${ing.cantidad} blíster de ${ing.producto}.`, "ok");
+    }
+
+    function renderizarDroguerias() {
+      const fechaSel = document.getElementById("drogFecha").value || fechaHoyLocal();
+      const soloFecha = document.getElementById("drogSoloFecha").checked;
+
+      const totalBlister = appState.ingresosDrogueria.reduce((acc, i) => acc + i.cantidad, 0);
+      const delDia = appState.ingresosDrogueria.filter(i => i.fecha === fechaSel);
+      const blisterDia = delDia.reduce((acc, i) => acc + i.cantidad, 0);
+
+      document.getElementById("resumenDroguerias").textContent =
+        `Ingresos del ${formatearFechaArg(fechaSel)}: ${blisterDia} blíster · Total general: ${totalBlister} blíster`;
+
+      const tbody = document.getElementById("cuerpoDroguerias");
+      tbody.innerHTML = "";
+
+      const lista = soloFecha ? delDia : appState.ingresosDrogueria;
+      if (lista.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.className = "tabla-vacia";
+        td.textContent = soloFecha ? "Sin ingresos de droguerías en esa fecha." : "Todavía no cargaste entregas de droguerías.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const ing of lista) {
+        const tr = document.createElement("tr");
+        const celdas = [
+          { txt: formatearFechaArg(ing.fecha), cls: "" },
+          { txt: ing.drogueria || "-", cls: "" },
+          { txt: String(ing.codigo), cls: "" },
+          { txt: ing.producto, cls: "col-producto" },
+          { txt: String(ing.cantidad), cls: "col-num" },
+          { txt: ing.labelVencimiento, cls: "col-num" }
+        ];
+        for (const c of celdas) {
+          const td = document.createElement("td");
+          td.textContent = c.txt;
+          if (c.cls) td.className = c.cls;
+          tr.appendChild(td);
         }
 
-        function normalizarFechaISO(valor) {
-            const s = String(valor || "").trim();
-            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-            const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-            if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-            return s || fechaHoyLocal();
+        const tdAcc = document.createElement("td");
+        tdAcc.className = "col-num";
+        const btn = document.createElement("button");
+        btn.className = "btn-fila-del";
+        btn.textContent = "Eliminar";
+        btn.onclick = () => eliminarIngresoDrogueria(ing.id);
+        tdAcc.appendChild(btn);
+        tr.appendChild(tdAcc);
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ---- EXPORTACIÓN E IMPORTACIÓN EXCEL ----
+    function construirHojaMatriz(mapa) {
+      const { columnasFecha, filasOrdenadas } = obtenerDatosMatriz(mapa);
+      const encabezado = [
+        "Código",
+        "Producto",
+        "Total blíster",
+        ...columnasFecha.map(([, label]) => label)
+      ];
+      const matriz = [encabezado];
+
+      for (const [codigo, datos] of filasOrdenadas) {
+        let total = 0;
+        const valoresFechas = [];
+
+        for (const [keyFecha] of columnasFecha) {
+          const info = datos.vencimientos[keyFecha];
+          if (info) {
+            valoresFechas.push(info.cantidad);
+            total += info.cantidad;
+          } else {
+            valoresFechas.push(null);
+          }
+        }
+        matriz.push([String(codigo), datos.nombre, total, ...valoresFechas]);
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet(matriz);
+      ws["!cols"] = [
+        { wch: 18 },
+        { wch: 28 },
+        { wch: 14 },
+        ...columnasFecha.map(() => ({ wch: 12 }))
+      ];
+      return ws;
+    }
+
+    function exportarExcel() {
+      const hayDatos =
+        Object.keys(appState.inventario).length > 0 ||
+        Object.keys(appState.stockInicial).length > 0 ||
+        appState.ventas.length > 0 ||
+        appState.ingresosDrogueria.length > 0;
+
+      if (!hayDatos) {
+        alert("No hay datos cargados para exportar.");
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, construirHojaMatriz(appState.inventario), "Stock Actual");
+      XLSX.utils.book_append_sheet(wb, construirHojaMatriz(appState.stockInicial), "Stock Inicial");
+
+      const matrizVentas = [
+        ["Fecha", "Código", "Producto", "Blíster vendidos", "Vencimiento / Lotes descontados", "Nota"],
+        ...appState.ventas.map(v => [
+          formatearFechaArg(v.fecha),
+          String(v.codigo),
+          v.producto,
+          v.cantidad,
+          (v.lotes || []).map(l => `${l.label} (${l.cantidad})`).join(", "),
+          v.nota || ""
+        ])
+      ];
+      const wsVentas = XLSX.utils.aoa_to_sheet(matrizVentas);
+      wsVentas["!cols"] = [
+        { wch: 12 }, { wch: 18 }, { wch: 26 }, { wch: 16 }, { wch: 26 }, { wch: 22 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsVentas, "Ventas");
+
+      const matrizIng = [
+        ["Fecha", "Droguería", "Código", "Producto", "Blíster ingresados", "Vencimiento"],
+        ...appState.ingresosDrogueria.map(i => [
+          formatearFechaArg(i.fecha),
+          i.drogueria || "",
+          String(i.codigo),
+          i.producto,
+          i.cantidad,
+          i.labelVencimiento
+        ])
+      ];
+      const wsIng = XLSX.utils.aoa_to_sheet(matrizIng);
+      wsIng["!cols"] = [
+        { wch: 12 }, { wch: 20 }, { wch: 18 }, { wch: 26 }, { wch: 18 }, { wch: 14 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsIng, "Ingresos Droguería");
+
+      XLSX.writeFile(wb, "Recuento_Stock.xlsx");
+    }
+
+    function leerCeldaTexto(ws, r, c, esCodigo) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const cell = ws[addr];
+      if (!cell) return "";
+      if (esCodigo && cell.t === "n" && Number.isInteger(cell.v)) {
+        return String(cell.v);
+      }
+      return String(cell.w !== undefined ? cell.w : cell.v).trim();
+    }
+
+    function leerCantidadEntera(val) {
+      if (val === null || val === undefined || val === "") return NaN;
+      if (typeof val === "number") return Math.round(val);
+      let limpio = String(val).trim();
+      if (!limpio) return NaN;
+      if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) {
+        limpio = limpio.replace(/\./g, "");
+      } else {
+        limpio = limpio.replace(",", ".");
+      }
+      const n = parseFloat(limpio);
+      return isNaN(n) ? NaN : Math.round(n);
+    }
+
+    function obtenerRangoHoja(ws) {
+      if (!ws || !ws["!ref"]) return null;
+      return XLSX.utils.decode_range(ws["!ref"]);
+    }
+
+    function leerValorCrudo(ws, r, c) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const cell = ws[addr];
+      return cell ? cell.v : undefined;
+    }
+
+    function detectarIndicesEncabezado(ws, startCol, endCol, headerRow) {
+      const headers = [];
+      for (let c = startCol; c <= endCol; c++) {
+        headers.push({
+          c,
+          h: normalizarTextoBasico(leerCeldaTexto(ws, headerRow, c, false))
+        });
+      }
+
+      const buscar = (fn) => {
+        const hit = headers.find(fn);
+        return hit ? hit.c : -1;
+      };
+
+      const idxCodigo = buscar(({ h }) =>
+        h.includes("codigo") || h.includes("barra") || h === "ean" || h === "cod" || h === "cod."
+      );
+      const idxProducto = buscar(({ h }) =>
+        h.includes("producto") || h.includes("medicamento") || h.includes("descripcion") ||
+        h.includes("nombre") || h.includes("articulo") || h.includes("detalle")
+      );
+      const idxTotal = buscar(({ h }) => h.includes("total"));
+      const idxFechaCol = buscar(({ h }) =>
+        h.includes("vencimiento") || h.includes("vto") || h.includes("venc")
+      );
+      const idxCantCol = buscar(({ c, h }) =>
+        c !== idxTotal && (
+          h.includes("cantidad") || h.includes("cant") || h.includes("stock") ||
+          h.includes("unidades") || h.includes("blister")
+        )
+      );
+
+      return { idxCodigo, idxProducto, idxTotal, idxFechaCol, idxCantCol };
+    }
+
+    function encontrarFilaEncabezado(ws, range, limite) {
+      const maxRow = Math.min(range.e.r, range.s.r + limite - 1);
+      for (let r = range.s.r; r <= maxRow; r++) {
+        const info = detectarIndicesEncabezado(ws, range.s.c, range.e.c, r);
+        if (info.idxCodigo !== -1 || info.idxProducto !== -1) {
+          return { headerRow: r, ...info };
+        }
+      }
+      return null;
+    }
+
+    function resolverCodigoFila(estadoRef, codigoRaw, nombre) {
+      if (codigoRaw) return codigoRaw;
+      if (!nombre || nombre === "Sin descripción") return "";
+      return obtenerOCrearCodigoManual(estadoRef, nombre);
+    }
+
+    function parsearHojaMatriz(ws, estadoRef, date1904) {
+      const range = obtenerRangoHoja(ws);
+      const resultado = {};
+      if (!range || range.e.r <= range.s.r) return resultado;
+
+      const infoEnc = encontrarFilaEncabezado(ws, range, 5);
+      if (!infoEnc) return resultado;
+
+      const { headerRow, idxCodigo, idxProducto, idxTotal, idxFechaCol, idxCantCol } = infoEnc;
+
+      // Caso 1: formato lista de filas ([Código?], Producto, Cantidad, Vencimiento)
+      if (idxFechaCol !== -1 && idxCantCol !== -1 && idxTotal === -1) {
+        for (let r = range.e.r; r >= headerRow + 1; r--) {
+          const codigoRaw = idxCodigo !== -1 ? leerCeldaTexto(ws, r, idxCodigo, true) : "";
+          const nombreRaw = idxProducto !== -1 ? leerCeldaTexto(ws, r, idxProducto, false) : "";
+          if (!codigoRaw && (!nombreRaw || /^(total|subtotal)(\s|$)/i.test(nombreRaw))) continue;
+
+          const cant = leerCantidadEntera(leerValorCrudo(ws, r, idxCantCol));
+          if (isNaN(cant) || cant <= 0) continue;
+
+          const nombre = nombreRaw || estadoRef.nombresPorCodigo[codigoRaw] || "Sin descripción";
+          const codigo = resolverCodigoFila(estadoRef, codigoRaw, nombre);
+          if (!codigo) continue;
+
+          const infoFecha = parsearFechaDeCeldaExcel(ws, r, idxFechaCol, date1904);
+          const { key, label } = infoFecha.parsed || normalizarVencimiento(infoFecha.texto);
+          sumarEnMapa(resultado, codigo, nombre, key, label, cant, true, estadoRef);
+          if (nombre !== "Sin descripción") estadoRef.nombresPorCodigo[codigo] = nombre;
+        }
+        return resultado;
+      }
+
+      // Detectar columnas de vencimiento reales (texto MM/AAAA, AAAA-MM, mar-27, o fecha Excel)
+      const colsFecha = [];
+      for (let c = range.s.c; c <= range.e.c; c++) {
+        if (c === idxCodigo || c === idxProducto || c === idxTotal || c === idxFechaCol || c === idxCantCol) continue;
+        const infoFecha = parsearFechaDeCeldaExcel(ws, headerRow, c, date1904);
+        if (infoFecha.parsed) {
+          colsFecha.push({ c, ...infoFecha.parsed });
+        }
+      }
+
+      // Caso 2: matriz con columnas de vencimiento, o tabla simple ([Código?], Producto, Total/Cantidad)
+      const colSimpleCant = idxTotal !== -1 ? idxTotal : idxCantCol;
+
+      for (let r = range.e.r; r >= headerRow + 1; r--) {
+        const codigoRaw = idxCodigo !== -1 ? leerCeldaTexto(ws, r, idxCodigo, true) : "";
+        const nombreRaw = idxProducto !== -1 ? leerCeldaTexto(ws, r, idxProducto, false) : "";
+        if (!codigoRaw && (!nombreRaw || /^(total|subtotal)(\s|$)/i.test(nombreRaw))) continue;
+
+        const nombre = nombreRaw || estadoRef.nombresPorCodigo[codigoRaw] || "Sin descripción";
+        const codigo = resolverCodigoFila(estadoRef, codigoRaw, nombre);
+        if (!codigo) continue;
+
+        let sumoEnFechas = false;
+        for (const col of colsFecha) {
+          const cant = leerCantidadEntera(leerValorCrudo(ws, r, col.c));
+          if (!isNaN(cant) && cant > 0) {
+            sumarEnMapa(resultado, codigo, nombre, col.key, col.label, cant, true, estadoRef);
+            sumoEnFechas = true;
+          }
         }
 
-        function normalizarVencimiento(valor) {
-            const limpio = String(valor || "").trim();
-            if (!limpio || limpio.toLowerCase() === "sin fecha") {
-                return { key: "sin-fecha", label: "Sin fecha" };
-            }
-
-            let match = limpio.match(/^(\d{4})-(\d{1,2})$/);
-            if (match) {
-                const anio = match[1];
-                const mes = match[2].padStart(2, "0");
-                return { key: `${anio}-${mes}`, label: `${mes}/${anio}` };
-            }
-
-            match = limpio.match(/^(\d{1,2})[\/\-](\d{4})$/);
-            if (match) {
-                const mes = match[1].padStart(2, "0");
-                const anio = match[2];
-                return { key: `${anio}-${mes}`, label: `${mes}/${anio}` };
-            }
-
-            return { key: `txt:${limpio.toLowerCase()}`, label: limpio };
+        // Fallback: si no hay columnas de fecha (o todas están vacías para esa fila), usar Total/Cantidad como "Sin fecha"
+        if (!sumoEnFechas && colSimpleCant !== -1) {
+          const cantSimple = leerCantidadEntera(leerValorCrudo(ws, r, colSimpleCant));
+          if (!isNaN(cantSimple) && cantSimple > 0) {
+            sumarEnMapa(resultado, codigo, nombre, "sin-fecha", "Sin fecha", cantSimple, true, estadoRef);
+            sumoEnFechas = true;
+          }
         }
 
-        function compararClavesFecha(a, b) {
-            const [keyA, labelA] = a;
-            const [keyB, labelB] = b;
-            const esMesA = /^\d{4}-\d{2}$/.test(keyA);
-            const esMesB = /^\d{4}-\d{2}$/.test(keyB);
-
-            if (esMesA && esMesB) return keyA.localeCompare(keyB);
-            if (esMesA) return -1;
-            if (esMesB) return 1;
-            if (keyA === "sin-fecha") return 1;
-            if (keyB === "sin-fecha") return -1;
-            return labelA.localeCompare(labelB, "es");
+        if (sumoEnFechas && nombre !== "Sin descripción") {
+          estadoRef.nombresPorCodigo[codigo] = nombre;
         }
+      }
+      return resultado;
+    }
 
-        function sumarEnMapa(mapa, codigo, nombre, keyVenc, labelVenc, cantidad, actualizarOrden) {
-            if (!mapa[codigo]) {
-                mapa[codigo] = {
-                    nombre: nombre || "Sin descripción",
-                    vencimientos: {},
-                    ultimoOrden: 0
-                };
-            } else if (nombre && nombre !== "Sin descripción") {
-                mapa[codigo].nombre = nombre;
-            }
-
-            if (!mapa[codigo].vencimientos[keyVenc]) {
-                mapa[codigo].vencimientos[keyVenc] = { label: labelVenc, cantidad: 0 };
-            }
-            mapa[codigo].vencimientos[keyVenc].cantidad += cantidad;
-
-            if (actualizarOrden) {
-                appState.contadorOrden++;
-                mapa[codigo].ultimoOrden = appState.contadorOrden;
-            }
+    function parsearTextoLotes(texto) {
+      const lotes = [];
+      const partes = String(texto || "").split(",");
+      for (const p of partes) {
+        const m = p.trim().match(/^(.+?)\s*\((\d+)\)$/);
+        if (m) {
+          const { key, label } = normalizarVencimiento(m[1]);
+          const cant = parseInt(m[2], 10);
+          if (cant > 0) lotes.push({ key, label, cantidad: cant });
         }
+      }
+      return lotes;
+    }
 
-        function restarDeMapa(mapa, codigo, keyVenc, cantidad) {
-            if (!mapa[codigo] || !mapa[codigo].vencimientos[keyVenc]) return false;
-            if (mapa[codigo].vencimientos[keyVenc].cantidad < cantidad) return false;
+    function importarExcel(event) {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
 
-            mapa[codigo].vencimientos[keyVenc].cantidad -= cantidad;
-            if (mapa[codigo].vencimientos[keyVenc].cantidad <= 0) {
-                delete mapa[codigo].vencimientos[keyVenc];
+      const hayDatos =
+        Object.keys(appState.inventario).length > 0 ||
+        appState.ventas.length > 0 ||
+        appState.ingresosDrogueria.length > 0;
+
+      if (hayDatos && !confirm("Cargar este Excel reemplazará los datos actuales en pantalla. ¿Continuar?")) {
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const wb = XLSX.read(e.target.result, { type: "array", cellNF: true });
+          const date1904 = Boolean(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+
+          const wsActual = wb.Sheets["Stock Actual"] || wb.Sheets["Stock Inicial"] || wb.Sheets["Stock"] || wb.Sheets[wb.SheetNames[0]];
+          if (!wsActual) {
+            mostrarMensaje("stockMsg", "No se encontró ninguna hoja válida en el archivo Excel.", "err");
+            return;
+          }
+
+          const nuevoEstado = crearEstadoVacio();
+
+          const wsInicial = wb.Sheets["Stock Inicial"];
+          if (wsInicial) {
+            nuevoEstado.stockInicial = parsearHojaMatriz(wsInicial, nuevoEstado, date1904);
+          }
+
+          if (wsActual === wsInicial) {
+            nuevoEstado.inventario = JSON.parse(JSON.stringify(nuevoEstado.stockInicial));
+          } else {
+            nuevoEstado.inventario = parsearHojaMatriz(wsActual, nuevoEstado, date1904);
+            if (!wsInicial) {
+              nuevoEstado.stockInicial = JSON.parse(JSON.stringify(nuevoEstado.inventario));
             }
-            if (Object.keys(mapa[codigo].vencimientos).length === 0) {
-                delete mapa[codigo];
+          }
+
+          // Restaurar hoja Ventas si existe (con o sin columna Código)
+          const wsVentas = wb.Sheets["Ventas"];
+          const rngVentas = obtenerRangoHoja(wsVentas);
+          if (wsVentas && rngVentas && rngVentas.e.r > rngVentas.s.r) {
+            const r0 = rngVentas.s.r;
+            const enc = [];
+            for (let c = rngVentas.s.c; c <= rngVentas.e.c; c++) {
+              enc.push({ c, h: normalizarTextoBasico(leerCeldaTexto(wsVentas, r0, c, false)) });
             }
-            return true;
-        }
-
-        function totalUnidadesMapa(mapa) {
-            let total = 0;
-            for (const datos of Object.values(mapa)) {
-                for (const info of Object.values(datos.vencimientos)) {
-                    total += info.cantidad;
-                }
-            }
-            return total;
-        }
-
-        function totalUnidadesCodigo(datos) {
-            let total = 0;
-            for (const info of Object.values(datos.vencimientos)) {
-                total += info.cantidad;
-            }
-            return total;
-        }
-
-        function obtenerDatosMatriz(mapa) {
-            const mapaFechas = new Map();
-            for (const datos of Object.values(mapa)) {
-                for (const [key, info] of Object.entries(datos.vencimientos)) {
-                    if (!mapaFechas.has(key)) {
-                        mapaFechas.set(key, info.label);
-                    }
-                }
-            }
-
-            const columnasFecha = Array.from(mapaFechas.entries()).sort(compararClavesFecha);
-            const filasOrdenadas = Object.entries(mapa).sort((a, b) => {
-                return (b[1].ultimoOrden || 0) - (a[1].ultimoOrden || 0);
-            });
-
-            return { columnasFecha, filasOrdenadas };
-        }
-
-        function mostrarMensaje(elementId, texto, tipo) {
-            const el = document.getElementById(elementId);
-            if (!el) return;
-            el.textContent = texto;
-            el.className = `msg-estado ${tipo}`;
-        }
-
-        function ocultarMensaje(elementId) {
-            const el = document.getElementById(elementId);
-            if (!el) return;
-            el.textContent = "";
-            el.className = "msg-estado";
-        }
-
-        function siEnterEjecutar(event, callback) {
-            if (event.key === "Enter") {
-                event.preventDefault();
-                callback();
-            }
-        }
-
-        function estaEscaneando() {
-            if (!html5QrcodeScanner || typeof html5QrcodeScanner.getState !== "function") return false;
-            if (typeof Html5QrcodeScannerState === "undefined") return false;
-            try {
-                return html5QrcodeScanner.getState() === Html5QrcodeScannerState.SCANNING;
-            } catch (e) {
-                return false;
-            }
-        }
-
-        function estaPausado() {
-            if (!html5QrcodeScanner || typeof html5QrcodeScanner.getState !== "function") return false;
-            if (typeof Html5QrcodeScannerState === "undefined") return false;
-            try {
-                return html5QrcodeScanner.getState() === Html5QrcodeScannerState.PAUSED;
-            } catch (e) {
-                return false;
-            }
-        }
-
-        function cambiarTab(nuevaTab) {
-            if (tabActiva === nuevaTab) return;
-
-            if (tabActiva === "escaner" && nuevaTab !== "escaner") {
-                if (estaEscaneando()) {
-                    try {
-                        html5QrcodeScanner.pause(true);
-                        pausadoPorTab = true;
-                    } catch (e) {}
-                }
-            }
-
-            tabActiva = nuevaTab;
-            for (const nombre of ["escaner", "ventas", "droguerias"]) {
-                document.getElementById(`tab-${nombre}`).classList.toggle("activo", nombre === nuevaTab);
-                document.getElementById(`tabBtn-${nombre}`).classList.toggle("activo", nombre === nuevaTab);
-            }
-
-            if (nuevaTab === "escaner") {
-                if (pausadoPorTab && !isProcessing && estaPausado()) {
-                    try { html5QrcodeScanner.resume(); } catch (e) {}
-                }
-                pausadoPorTab = false;
-            } else if (nuevaTab === "ventas") {
-                actualizarSelectorProductosVenta();
-                renderizarVentas();
-            } else if (nuevaTab === "droguerias") {
-                actualizarSelectorExistenteDrogueria();
-                actualizarDatalistDroguerias();
-                renderizarDroguerias();
-            }
-        }
-
-        // ---- PESTAÑA 1: ESCÁNER Y STOCK ----
-        function onScanSuccess(decodedText) {
-            if (isProcessing || tabActiva !== "escaner") return;
-            isProcessing = true;
-
-            try {
-                if (estaEscaneando() || typeof Html5QrcodeScannerState === "undefined") {
-                    html5QrcodeScanner.pause(true);
-                }
-            } catch (e) {}
-
-            codigoEnProceso = decodedText;
-            document.getElementById("modalCodigoTexto").textContent = `Código: ${decodedText}`;
-
-            const inputNombre = document.getElementById("inputNombre");
-            const inputCantidad = document.getElementById("inputCantidad");
-            const inputVencimiento = document.getElementById("inputVencimiento");
-
-            inputNombre.value = appState.nombresPorCodigo[decodedText] || "";
-            inputCantidad.value = "1";
-            inputVencimiento.value = "";
-
-            document.getElementById("modalLectura").style.display = "flex";
-
-            setTimeout(() => {
-                if (appState.nombresPorCodigo[decodedText]) {
-                    inputCantidad.focus();
-                    inputCantidad.select();
-                } else {
-                    inputNombre.focus();
-                }
-            }, 150);
-        }
-
-        function guardarLectura() {
-            if (!codigoEnProceso) return;
-
-            let nombreProducto = document.getElementById("inputNombre").value.trim();
-            let cantidadBlister = parseInt(document.getElementById("inputCantidad").value, 10);
-            const { key: keyVencimiento, label: labelVencimiento } = normalizarVencimiento(
-                document.getElementById("inputVencimiento").value
-            );
-
-            if (!nombreProducto) {
-                nombreProducto = appState.nombresPorCodigo[codigoEnProceso] || "Sin descripción";
-            } else {
-                appState.nombresPorCodigo[codigoEnProceso] = nombreProducto;
-            }
-
-            if (isNaN(cantidadBlister) || cantidadBlister < 1) {
-                cantidadBlister = 1;
-            }
-
-            sumarEnMapa(appState.stockInicial, codigoEnProceso, nombreProducto, keyVencimiento, labelVencimiento, cantidadBlister, true);
-            sumarEnMapa(appState.inventario, codigoEnProceso, nombreProducto, keyVencimiento, labelVencimiento, cantidadBlister, true);
-
-            appState.historialEscaneos.push({
-                codigo: codigoEnProceso,
-                keyVencimiento: keyVencimiento,
-                labelVencimiento: labelVencimiento,
-                cantidadSumada: cantidadBlister
-            });
-
-            codigoEnProceso = null;
-            document.getElementById("modalLectura").style.display = "none";
-            guardarEstado();
-            iniciarConteoRegresivo();
-        }
-
-        function cancelarLectura() {
-            codigoEnProceso = null;
-            document.getElementById("modalLectura").style.display = "none";
-            isProcessing = false;
-            if (tabActiva === "escaner" && (estaPausado() || typeof Html5QrcodeScannerState === "undefined")) {
-                try { html5QrcodeScanner.resume(); } catch (e) {}
-            }
-        }
-
-        function iniciarConteoRegresivo() {
-            refrescarTodo();
-            const estadoDiv = document.getElementById("estado");
-            estadoDiv.style.color = "red";
-
-            clearInterval(intervaloPausa);
-            let segundosRestantes = 5;
-            estadoDiv.textContent = `¡AGREGADO! Espera ${segundosRestantes}s...`;
-
-            intervaloPausa = setInterval(() => {
-                segundosRestantes--;
-                if (segundosRestantes > 0) {
-                    estadoDiv.textContent = `¡AGREGADO! Espera ${segundosRestantes}s...`;
-                } else {
-                    clearInterval(intervaloPausa);
-                    estadoDiv.style.color = "#28a745";
-                    estadoDiv.textContent = "Listo para escanear";
-                    isProcessing = false;
-                    if (tabActiva === "escaner" && (estaPausado() || typeof Html5QrcodeScannerState === "undefined")) {
-                        try { html5QrcodeScanner.resume(); } catch (e) {}
-                    } else if (tabActiva !== "escaner") {
-                        pausadoPorTab = true;
-                    }
-                }
-            }, 1000);
-        }
-
-        function borrarUltimaLectura() {
-            if (appState.historialEscaneos.length === 0) {
-                mostrarMensaje("stockMsg", "No hay lecturas de escáner en esta sesión para borrar.", "err");
-                return;
-            }
-
-            const ultima = appState.historialEscaneos[appState.historialEscaneos.length - 1];
-            const { codigo, keyVencimiento, cantidadSumada } = ultima;
-
-            const dispActual = appState.inventario[codigo]?.vencimientos[keyVencimiento]?.cantidad || 0;
-            if (dispActual < cantidadSumada) {
-                mostrarMensaje(
-                    "stockMsg",
-                    "No se puede deshacer la última lectura porque parte de esos blíster ya se descontaron en Ventas. Eliminá primero esa venta.",
-                    "err"
-                );
-                return;
-            }
-
-            appState.historialEscaneos.pop();
-            restarDeMapa(appState.inventario, codigo, keyVencimiento, cantidadSumada);
-            restarDeMapa(appState.stockInicial, codigo, keyVencimiento, cantidadSumada);
-
-            guardarEstado();
-            refrescarTodo();
-            mostrarMensaje("stockMsg", `Se borró la última lectura (${codigo}: −${cantidadSumada} blíster).`, "ok");
-
-            clearInterval(intervaloPausa);
-            codigoEnProceso = null;
-            document.getElementById("modalLectura").style.display = "none";
-            isProcessing = false;
-
-            const estadoDiv = document.getElementById("estado");
-            estadoDiv.style.color = "#28a745";
-            estadoDiv.textContent = "Listo para escanear";
-
-            if (tabActiva === "escaner" && (estaPausado() || typeof Html5QrcodeScannerState === "undefined")) {
-                try { html5QrcodeScanner.resume(); } catch (e) {}
-            }
-        }
-
-        function actualizarResumenGeneral() {
-            const totIni = totalUnidadesMapa(appState.stockInicial);
-            const totAct = totalUnidadesMapa(appState.inventario);
-            const totVentas = appState.ventas.reduce((acc, v) => acc + v.cantidad, 0);
-            const totIngresos = appState.ingresosDrogueria.reduce((acc, i) => acc + i.cantidad, 0);
-
-            document.getElementById("resInicial").textContent = String(totIni);
-            document.getElementById("resIngresos").textContent = String(totIngresos);
-            document.getElementById("resVentas").textContent = String(totVentas);
-            document.getElementById("resActual").textContent = String(totAct);
-        }
-
-        function actualizarTablaStock() {
-            const encabezado = document.getElementById("encabezadoTabla");
-            const tbody = document.getElementById("cuerpoTabla");
-            encabezado.innerHTML = "";
-            tbody.innerHTML = "";
-
-            const { columnasFecha, filasOrdenadas } = obtenerDatosMatriz(appState.inventario);
-
-            const thCodigo = document.createElement("th");
-            thCodigo.textContent = "Código";
-            encabezado.appendChild(thCodigo);
-
-            const thProducto = document.createElement("th");
-            thProducto.textContent = "Producto";
-            thProducto.className = "col-producto";
-            encabezado.appendChild(thProducto);
-
-            const thTotal = document.createElement("th");
-            thTotal.textContent = "Total blíster";
-            thTotal.className = "col-num";
-            encabezado.appendChild(thTotal);
-
-            if (columnasFecha.length === 0) {
-                const thVenc = document.createElement("th");
-                thVenc.textContent = "Vencimientos";
-                thVenc.className = "col-num";
-                encabezado.appendChild(thVenc);
-            } else {
-                for (const [, label] of columnasFecha) {
-                    const thFecha = document.createElement("th");
-                    thFecha.textContent = label;
-                    thFecha.className = "col-num";
-                    encabezado.appendChild(thFecha);
-                }
-            }
-
-            if (filasOrdenadas.length === 0) {
-                const tr = document.createElement("tr");
-                const td = document.createElement("td");
-                td.colSpan = Math.max(4, 3 + columnasFecha.length);
-                td.className = "tabla-vacia";
-                td.textContent = "No hay productos en stock. Escaneá un código, cargá un Excel o agregá un ingreso en Droguerías.";
-                tr.appendChild(td);
-                tbody.appendChild(tr);
-                return;
-            }
-
-            for (const [codigo, datos] of filasOrdenadas) {
-                const tr = document.createElement("tr");
-
-                const tdCodigo = document.createElement("td");
-                tdCodigo.textContent = String(codigo);
-                tr.appendChild(tdCodigo);
-
-                const tdNombre = document.createElement("td");
-                tdNombre.textContent = datos.nombre;
-                tdNombre.className = "col-producto";
-                tr.appendChild(tdNombre);
-
-                let total = 0;
-                const celdasFecha = [];
-                for (const [keyFecha] of columnasFecha) {
-                    const tdFecha = document.createElement("td");
-                    tdFecha.className = "col-num";
-                    const info = datos.vencimientos[keyFecha];
-                    if (info) {
-                        tdFecha.textContent = String(info.cantidad);
-                        total += info.cantidad;
-                    } else {
-                        tdFecha.textContent = "";
-                    }
-                    celdasFecha.push(tdFecha);
-                }
-
-                const tdTotal = document.createElement("td");
-                tdTotal.textContent = String(total);
-                tdTotal.className = "col-total";
-                tr.appendChild(tdTotal);
-
-                for (const tdFecha of celdasFecha) {
-                    tr.appendChild(tdFecha);
-                }
-
-                tbody.appendChild(tr);
-            }
-        }
-
-        // ---- PESTAÑA 2: VENTAS ----
-        function actualizarSelectorProductosVenta() {
-            const select = document.getElementById("ventaProducto");
-            const filtro = (document.getElementById("ventaFiltro").value || "").trim().toLowerCase();
-            const seleccionPrevia = select.value;
-
-            select.innerHTML = "";
-
-            const entradas = Object.entries(appState.inventario)
-                .map(([codigo, datos]) => ({
-                    codigo,
-                    nombre: datos.nombre,
-                    total: totalUnidadesCodigo(datos)
-                }))
-                .filter(item => item.total > 0)
-                .filter(item => {
-                    if (!filtro) return true;
-                    return item.codigo.toLowerCase().includes(filtro) || item.nombre.toLowerCase().includes(filtro);
-                })
-                .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-
-            if (entradas.length === 0) {
-                const opt = document.createElement("option");
-                opt.value = "";
-                opt.textContent = filtro ? "Sin coincidencias en stock" : "No hay stock disponible";
-                select.appendChild(opt);
-                actualizarSelectorLotesVenta();
-                return;
-            }
-
-            if (entradas.length > 1) {
-                const optPlaceholder = document.createElement("option");
-                optPlaceholder.value = "";
-                optPlaceholder.textContent = "-- Seleccioná un medicamento --";
-                select.appendChild(optPlaceholder);
-            }
-
-            for (const item of entradas) {
-                const opt = document.createElement("option");
-                opt.value = item.codigo;
-                opt.textContent = `${item.nombre} — ${item.codigo} (disp: ${item.total})`;
-                select.appendChild(opt);
-            }
-
-            if (entradas.some(e => e.codigo === seleccionPrevia)) {
-                select.value = seleccionPrevia;
-            } else if (entradas.length === 1) {
-                select.value = entradas[0].codigo;
-            }
-
-            actualizarSelectorLotesVenta();
-        }
-
-        function actualizarSelectorLotesVenta() {
-            const codigo = document.getElementById("ventaProducto").value;
-            const selectLote = document.getElementById("ventaLote");
-            selectLote.innerHTML = "";
-
-            if (!codigo || !appState.inventario[codigo]) {
-                const opt = document.createElement("option");
-                opt.value = "";
-                opt.textContent = "Seleccioná un producto";
-                selectLote.appendChild(opt);
-                return;
-            }
-
-            const datos = appState.inventario[codigo];
-            const total = totalUnidadesCodigo(datos);
-            const lotes = Object.entries(datos.vencimientos)
-                .sort((a, b) => compararClavesFecha([a[0], a[1].label], [b[0], b[1].label]));
-
-            const optAuto = document.createElement("option");
-            optAuto.value = "__AUTO__";
-            optAuto.textContent = `Automático: vence primero (disp: ${total})`;
-            selectLote.appendChild(optAuto);
-
-            for (const [key, info] of lotes) {
-                const opt = document.createElement("option");
-                opt.value = key;
-                opt.textContent = `${info.label} (disp: ${info.cantidad})`;
-                selectLote.appendChild(opt);
-            }
-        }
-
-        function registrarVenta() {
-            ocultarMensaje("ventaMsg");
-            const fecha = document.getElementById("ventaFecha").value || fechaHoyLocal();
-            const codigo = document.getElementById("ventaProducto").value;
-            const loteElegido = document.getElementById("ventaLote").value;
-            const cantidad = parseInt(document.getElementById("ventaCantidad").value, 10);
-            const nota = document.getElementById("ventaNota").value.trim();
-
-            if (!codigo || !appState.inventario[codigo]) {
-                mostrarMensaje("ventaMsg", "Seleccioná un medicamento con stock disponible.", "err");
-                return;
-            }
-            if (isNaN(cantidad) || cantidad < 1) {
-                mostrarMensaje("ventaMsg", "Ingresá una cantidad válida de blíster (1 o más).", "err");
-                return;
-            }
-
-            const datos = appState.inventario[codigo];
-            const nombreProducto = datos.nombre;
-            const lotesDescontados = [];
-
-            if (loteElegido === "__AUTO__") {
-                const disponibleTotal = totalUnidadesCodigo(datos);
-                if (cantidad > disponibleTotal) {
-                    mostrarMensaje("ventaMsg", `Stock insuficiente: hay ${disponibleTotal} blíster disponibles de ${nombreProducto}.`, "err");
-                    return;
-                }
-
-                const lotesOrdenados = Object.entries(datos.vencimientos)
-                    .sort((a, b) => compararClavesFecha([a[0], a[1].label], [b[0], b[1].label]));
-
-                let restante = cantidad;
-                for (const [key, info] of lotesOrdenados) {
-                    if (restante <= 0) break;
-                    const tomar = Math.min(info.cantidad, restante);
-                    lotesDescontados.push({ key, label: info.label, cantidad: tomar });
-                    restante -= tomar;
-                }
-            } else {
-                const info = datos.vencimientos[loteElegido];
-                if (!info) {
-                    mostrarMensaje("ventaMsg", "El vencimiento seleccionado ya no está disponible.", "err");
-                    return;
-                }
-                if (cantidad > info.cantidad) {
-                    mostrarMensaje("ventaMsg", `Stock insuficiente en ${info.label}: hay ${info.cantidad} blíster disponibles.`, "err");
-                    return;
-                }
-                lotesDescontados.push({ key: loteElegido, label: info.label, cantidad });
-            }
-
-            for (const item of lotesDescontados) {
-                restarDeMapa(appState.inventario, codigo, item.key, item.cantidad);
-            }
-
-            appState.contadorId++;
-            appState.ventas.unshift({
-                id: appState.contadorId,
-                fecha,
+            const colDe = (fn) => { const x = enc.find(fn); return x ? x.c : -1; };
+            const iFecha = colDe(({ h }) => h.includes("fecha"));
+            const iCod = colDe(({ h }) => h.includes("codigo") || h.includes("barra"));
+            const iProd = colDe(({ h }) => h.includes("producto") || h.includes("medicamento") || h.includes("nombre") || h.includes("descripcion"));
+            const iCant = colDe(({ h }) => h.includes("blister") || h.includes("cantidad") || h.includes("vendid"));
+            const iLote = colDe(({ h }) => h.includes("vencimiento") || h.includes("lote"));
+            const iNota = colDe(({ h }) => h.includes("nota") || h.includes("observ"));
+
+            for (let r = r0 + 1; r <= rngVentas.e.r; r++) {
+              const codigoRaw = iCod !== -1 ? leerCeldaTexto(wsVentas, r, iCod, true) : "";
+              const productoRaw = iProd !== -1 ? leerCeldaTexto(wsVentas, r, iProd, false) : "";
+              const cant = iCant !== -1 ? leerCantidadEntera(leerValorCrudo(wsVentas, r, iCant)) : NaN;
+              if ((!codigoRaw && !productoRaw) || isNaN(cant) || cant <= 0) continue;
+
+              const producto = productoRaw || nuevoEstado.nombresPorCodigo[codigoRaw] || "Sin descripción";
+              const codigo = resolverCodigoFila(nuevoEstado, codigoRaw, producto);
+              if (!codigo) continue;
+
+              if (producto !== "Sin descripción") nuevoEstado.nombresPorCodigo[codigo] = producto;
+              const infoFecha = iFecha !== -1 ? parsearFechaDeCeldaExcel(wsVentas, r, iFecha, date1904) : { iso: fechaHoyLocal() };
+              const lotesTxt = iLote !== -1 ? leerCeldaTexto(wsVentas, r, iLote, false) : "";
+
+              nuevoEstado.contadorId++;
+              nuevoEstado.ventas.push({
+                id: nuevoEstado.contadorId,
+                fecha: infoFecha.iso || fechaHoyLocal(),
                 codigo,
-                producto: nombreProducto,
-                cantidad,
-                lotes: lotesDescontados,
-                nota
-            });
-
-            document.getElementById("ventaCantidad").value = "1";
-            document.getElementById("ventaNota").value = "";
-            document.getElementById("ventaFiltro").value = "";
-
-            guardarEstado();
-            refrescarTodo();
-
-            const detalle = lotesDescontados.map(l => `${l.label} (${l.cantidad})`).join(", ");
-            mostrarMensaje("ventaMsg", `Venta registrada: ${nombreProducto} (−${cantidad} blíster de ${detalle}).`, "ok");
-        }
-
-        function eliminarVenta(id) {
-            const idx = appState.ventas.findIndex(v => v.id === id);
-            if (idx === -1) return;
-            const venta = appState.ventas[idx];
-
-            if (!confirm(`¿Eliminar esta venta de ${venta.producto} (${venta.cantidad} blíster) y devolver el stock?`)) {
-                return;
+                producto,
+                cantidad: cant,
+                lotes: parsearTextoLotes(lotesTxt),
+                nota: iNota !== -1 ? leerCeldaTexto(wsVentas, r, iNota, false) : ""
+              });
             }
+          }
 
-            for (const l of venta.lotes) {
-                sumarEnMapa(appState.inventario, venta.codigo, venta.producto, l.key, l.label, l.cantidad, true);
+          // Restaurar hoja Ingresos Droguería si existe (con o sin columna Código)
+          const wsIng = wb.Sheets["Ingresos Droguería"];
+          const rngIng = obtenerRangoHoja(wsIng);
+          if (wsIng && rngIng && rngIng.e.r > rngIng.s.r) {
+            const r0 = rngIng.s.r;
+            const enc = [];
+            for (let c = rngIng.s.c; c <= rngIng.e.c; c++) {
+              enc.push({ c, h: normalizarTextoBasico(leerCeldaTexto(wsIng, r0, c, false)) });
             }
-            appState.ventas.splice(idx, 1);
+            const colDe = (fn) => { const x = enc.find(fn); return x ? x.c : -1; };
+            const iFecha = colDe(({ h }) => h.includes("fecha"));
+            const iDrog = colDe(({ h }) => h.includes("drogueria") || h.includes("proveedor"));
+            const iCod = colDe(({ h }) => h.includes("codigo") || h.includes("barra"));
+            const iProd = colDe(({ h }) => h.includes("producto") || h.includes("medicamento") || h.includes("nombre") || h.includes("descripcion"));
+            const iCant = colDe(({ h }) => h.includes("blister") || h.includes("cantidad") || h.includes("ingresad"));
+            const iVenc = colDe(({ h }) => h.includes("vencimiento") || h.includes("vto"));
 
-            guardarEstado();
-            refrescarTodo();
-            mostrarMensaje("ventaMsg", `Venta eliminada. Se devolvieron ${venta.cantidad} blíster de ${venta.producto} al stock.`, "ok");
-        }
+            for (let r = r0 + 1; r <= rngIng.e.r; r++) {
+              const codigoRaw = iCod !== -1 ? leerCeldaTexto(wsIng, r, iCod, true) : "";
+              const productoRaw = iProd !== -1 ? leerCeldaTexto(wsIng, r, iProd, false) : "";
+              const cant = iCant !== -1 ? leerCantidadEntera(leerValorCrudo(wsIng, r, iCant)) : NaN;
+              if ((!codigoRaw && !productoRaw) || isNaN(cant) || cant <= 0) continue;
 
-        function renderizarVentas() {
-            const fechaSel = document.getElementById("ventaFecha").value || fechaHoyLocal();
-            const soloFecha = document.getElementById("ventaSoloFecha").checked;
+              const producto = productoRaw || nuevoEstado.nombresPorCodigo[codigoRaw] || "Sin descripción";
+              const codigo = resolverCodigoFila(nuevoEstado, codigoRaw, producto);
+              if (!codigo) continue;
 
-            const ventasDia = appState.ventas.filter(v => v.fecha === fechaSel);
-            const blisterDia = ventasDia.reduce((acc, v) => acc + v.cantidad, 0);
-            document.getElementById("resumenVentasDia").textContent =
-                `Ventas del ${formatearFechaArg(fechaSel)}: ${blisterDia} blíster (${ventasDia.length} ${ventasDia.length === 1 ? "operación" : "operaciones"})`;
+              if (producto !== "Sin descripción") nuevoEstado.nombresPorCodigo[codigo] = producto;
+              const drogueria = iDrog !== -1 ? leerCeldaTexto(wsIng, r, iDrog, false) : "";
+              if (drogueria && drogueria !== "Sin especificar" && !nuevoEstado.drogueriasConocidas.some(d => d.toLowerCase() === drogueria.toLowerCase())) {
+                nuevoEstado.drogueriasConocidas.push(drogueria);
+              }
 
-            const tbody = document.getElementById("cuerpoVentas");
-            tbody.innerHTML = "";
+              const infoFecha = iFecha !== -1 ? parsearFechaDeCeldaExcel(wsIng, r, iFecha, date1904) : { iso: fechaHoyLocal() };
+              const infoVenc = iVenc !== -1 ? parsearFechaDeCeldaExcel(wsIng, r, iVenc, date1904) : { parsed: null, texto: "" };
+              const { key, label } = infoVenc.parsed || normalizarVencimiento(infoVenc.texto);
 
-            const lista = soloFecha ? ventasDia : appState.ventas;
-            if (lista.length === 0) {
-                const tr = document.createElement("tr");
-                const td = document.createElement("td");
-                td.colSpan = 7;
-                td.className = "tabla-vacia";
-                td.textContent = soloFecha ? "Sin ventas cargadas en esa fecha." : "Todavía no registraste ventas.";
-                tr.appendChild(td);
-                tbody.appendChild(tr);
-                return;
-            }
-
-            for (const v of lista) {
-                const tr = document.createElement("tr");
-                const textoLotes = (v.lotes || []).map(l => `${l.label} (${l.cantidad})`).join(", ");
-
-                const celdas = [
-                    { txt: formatearFechaArg(v.fecha), cls: "" },
-                    { txt: String(v.codigo), cls: "" },
-                    { txt: v.producto, cls: "col-producto" },
-                    { txt: String(v.cantidad), cls: "col-num" },
-                    { txt: textoLotes, cls: "" },
-                    { txt: v.nota || "", cls: "" }
-                ];
-
-                for (const c of celdas) {
-                    const td = document.createElement("td");
-                    td.textContent = c.txt;
-                    if (c.cls) td.className = c.cls;
-                    tr.appendChild(td);
-                }
-
-                const tdAcc = document.createElement("td");
-                tdAcc.className = "col-num";
-                const btn = document.createElement("button");
-                btn.className = "btn-fila-del";
-                btn.textContent = "Eliminar";
-                btn.onclick = () => eliminarVenta(v.id);
-                tdAcc.appendChild(btn);
-                tr.appendChild(tdAcc);
-
-                tbody.appendChild(tr);
-            }
-        }
-
-        // ---- PESTAÑA 3: DROGUERÍAS ----
-        function actualizarSelectorExistenteDrogueria() {
-            const select = document.getElementById("drogExistente");
-            select.innerHTML = "";
-
-            const optVacio = document.createElement("option");
-            optVacio.value = "";
-            optVacio.textContent = "-- Nuevo producto o elegir existente --";
-            select.appendChild(optVacio);
-
-            const mapaProductos = new Map();
-            for (const [codigo, nombre] of Object.entries(appState.nombresPorCodigo)) {
-                mapaProductos.set(codigo, nombre);
-            }
-            for (const [codigo, datos] of Object.entries(appState.inventario)) {
-                mapaProductos.set(codigo, datos.nombre);
-            }
-            for (const [codigo, datos] of Object.entries(appState.stockInicial)) {
-                if (!mapaProductos.has(codigo)) mapaProductos.set(codigo, datos.nombre);
-            }
-
-            const ordenados = Array.from(mapaProductos.entries()).sort((a, b) => a[1].localeCompare(b[1], "es"));
-            for (const [codigo, nombre] of ordenados) {
-                const opt = document.createElement("option");
-                opt.value = codigo;
-                opt.textContent = `${nombre} — ${codigo}`;
-                select.appendChild(opt);
-            }
-        }
-
-        function actualizarDatalistDroguerias() {
-            const dl = document.getElementById("listaDroguerias");
-            dl.innerHTML = "";
-            for (const nombre of appState.drogueriasConocidas) {
-                const opt = document.createElement("option");
-                opt.value = nombre;
-                dl.appendChild(opt);
-            }
-        }
-
-        function seleccionarProductoExistenteDrogueria() {
-            const codigo = document.getElementById("drogExistente").value;
-            if (!codigo) return;
-            document.getElementById("drogCodigo").value = codigo;
-            const nombre = appState.inventario[codigo]?.nombre
-                || appState.stockInicial[codigo]?.nombre
-                || appState.nombresPorCodigo[codigo]
-                || "";
-            document.getElementById("drogProducto").value = nombre;
-            document.getElementById("drogCantidad").focus();
-            document.getElementById("drogCantidad").select();
-        }
-
-        function autocompletarNombreDrogueria() {
-            const codigo = document.getElementById("drogCodigo").value.trim();
-            if (!codigo) return;
-            const nombre = appState.inventario[codigo]?.nombre
-                || appState.stockInicial[codigo]?.nombre
-                || appState.nombresPorCodigo[codigo];
-            if (nombre && !document.getElementById("drogProducto").value.trim()) {
-                document.getElementById("drogProducto").value = nombre;
-            }
-        }
-
-        function generarCodigoManual(nombre) {
-            const norm = nombre.toLowerCase();
-            for (const [cod, nom] of Object.entries(appState.nombresPorCodigo)) {
-                if (nom.toLowerCase() === norm) return cod;
-            }
-            for (const [cod, datos] of Object.entries(appState.inventario)) {
-                if (datos.nombre.toLowerCase() === norm) return cod;
-            }
-            for (const [cod, datos] of Object.entries(appState.stockInicial)) {
-                if (datos.nombre.toLowerCase() === norm) return cod;
-            }
-            let n = 1;
-            while (true) {
-                const candidato = `MANUAL-${String(n).padStart(3, "0")}`;
-                if (!appState.inventario[candidato] && !appState.stockInicial[candidato] && !appState.nombresPorCodigo[candidato]) {
-                    return candidato;
-                }
-                n++;
-            }
-        }
-
-        function registrarIngresoDrogueria() {
-            ocultarMensaje("drogMsg");
-            const fecha = document.getElementById("drogFecha").value || fechaHoyLocal();
-            const drogueria = document.getElementById("drogNombre").value.trim();
-            let codigo = document.getElementById("drogCodigo").value.trim();
-            let producto = document.getElementById("drogProducto").value.trim();
-            const cantidad = parseInt(document.getElementById("drogCantidad").value, 10);
-            const { key: keyVencimiento, label: labelVencimiento } = normalizarVencimiento(
-                document.getElementById("drogVencimiento").value
-            );
-
-            if (!codigo && !producto) {
-                mostrarMensaje("drogMsg", "Ingresá el código de barras o el nombre del medicamento.", "err");
-                return;
-            }
-            if (isNaN(cantidad) || cantidad < 1) {
-                mostrarMensaje("drogMsg", "Ingresá una cantidad válida de blíster (1 o más).", "err");
-                return;
-            }
-
-            if (!codigo) {
-                codigo = generarCodigoManual(producto);
-            }
-            if (!producto) {
-                producto = appState.nombresPorCodigo[codigo]
-                    || appState.inventario[codigo]?.nombre
-                    || appState.stockInicial[codigo]?.nombre
-                    || "Sin descripción";
-            }
-
-            appState.nombresPorCodigo[codigo] = producto;
-            if (drogueria && !appState.drogueriasConocidas.some(d => d.toLowerCase() === drogueria.toLowerCase())) {
-                appState.drogueriasConocidas.push(drogueria);
-            }
-
-            sumarEnMapa(appState.inventario, codigo, producto, keyVencimiento, labelVencimiento, cantidad, true);
-
-            appState.contadorId++;
-            appState.ingresosDrogueria.unshift({
-                id: appState.contadorId,
-                fecha,
+              nuevoEstado.contadorId++;
+              nuevoEstado.ingresosDrogueria.push({
+                id: nuevoEstado.contadorId,
+                fecha: infoFecha.iso || fechaHoyLocal(),
                 drogueria: drogueria || "Sin especificar",
                 codigo,
                 producto,
-                cantidad,
-                keyVencimiento,
-                labelVencimiento
-            });
+                cantidad: cant,
+                keyVencimiento: key,
+                labelVencimiento: label
+              });
+            }
+          }
 
-            document.getElementById("drogExistente").value = "";
-            document.getElementById("drogCodigo").value = "";
-            document.getElementById("drogProducto").value = "";
-            document.getElementById("drogCantidad").value = "1";
-            document.getElementById("drogVencimiento").value = "";
+          if (
+            Object.keys(nuevoEstado.inventario).length === 0 &&
+            Object.keys(nuevoEstado.stockInicial).length === 0 &&
+            nuevoEstado.ventas.length === 0 &&
+            nuevoEstado.ingresosDrogueria.length === 0
+          ) {
+            mostrarMensaje(
+              "stockMsg",
+              "No se encontraron productos válidos. Verificá que la hoja tenga una columna Producto (o Medicamento/Descripción) y cantidades mayores a 0.",
+              "err"
+            );
+            return;
+          }
 
-            guardarEstado();
-            refrescarTodo();
-            mostrarMensaje("drogMsg", `Ingreso registrado: ${producto} (+${cantidad} blíster, vence ${labelVencimiento}).`, "ok");
+          appState = nuevoEstado;
+          guardarEstado();
+          refrescarTodo();
+          mostrarMensaje(
+            "stockMsg",
+            `Excel cargado: ${Object.keys(appState.inventario).length} productos en stock, ${appState.ventas.length} ventas y ${appState.ingresosDrogueria.length} ingresos de droguería.`,
+            "ok"
+          );
+        } catch (err) {
+          mostrarMensaje("stockMsg", "No se pudo leer el archivo Excel. Verificá que sea un .xlsx o .xls válido.", "err");
         }
+      };
+      reader.readAsArrayBuffer(file);
+    }
 
-        function eliminarIngresoDrogueria(id) {
-            const idx = appState.ingresosDrogueria.findIndex(i => i.id === id);
-            if (idx === -1) return;
-            const ing = appState.ingresosDrogueria[idx];
+    function reiniciarTodo() {
+      if (!confirm("¿Seguro que querés borrar TODO el stock, las ventas y los ingresos de droguería guardados en este celular? Conviene exportar a Excel antes.")) {
+        return;
+      }
+      appState = crearEstadoVacio();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      refrescarTodo();
+      mostrarMensaje("stockMsg", "Se borraron todos los datos guardados.", "ok");
+    }
 
-            const dispActual = appState.inventario[ing.codigo]?.vencimientos[ing.keyVencimiento]?.cantidad || 0;
-            if (dispActual < ing.cantidad) {
-                mostrarMensaje(
-                    "drogMsg",
-                    `No se puede eliminar este ingreso porque parte de esos blíster (${ing.labelVencimiento}) ya fueron descontados en Ventas. Eliminá primero la venta.`,
-                    "err"
-                );
-                return;
-            }
+    function refrescarTodo() {
+      actualizarResumenGeneral();
+      actualizarTablaStock();
+      actualizarSelectorProductosVenta();
+      renderizarVentas();
+      actualizarSelectorExistenteDrogueria();
+      actualizarDatalists();
+      actualizarHintDrogueria();
+      renderizarDroguerias();
+    }
 
-            if (!confirm(`¿Eliminar este ingreso de ${ing.producto} (${ing.cantidad} blíster, venc. ${ing.labelVencimiento}) y descontarlo del stock?`)) {
-                return;
-            }
+    document.getElementById("ventaFecha").value = fechaHoyLocal();
+    document.getElementById("drogFecha").value = fechaHoyLocal();
+    refrescarTodo();
 
-            restarDeMapa(appState.inventario, ing.codigo, ing.keyVencimiento, ing.cantidad);
-            appState.ingresosDrogueria.splice(idx, 1);
-
-            guardarEstado();
-            refrescarTodo();
-            mostrarMensaje("drogMsg", `Ingreso eliminado. Se descontaron ${ing.cantidad} blíster de ${ing.producto}.`, "ok");
-        }
-
-        function renderizarDroguerias() {
-            const fechaSel = document.getElementById("drogFecha").value || fechaHoyLocal();
-            const soloFecha = document.getElementById("drogSoloFecha").checked;
-
-            const totalBlister = appState.ingresosDrogueria.reduce((acc, i) => acc + i.cantidad, 0);
-            const delDia = appState.ingresosDrogueria.filter(i => i.fecha === fechaSel);
-            const blisterDia = delDia.reduce((acc, i) => acc + i.cantidad, 0);
-
-            document.getElementById("resumenDroguerias").textContent =
-                `Ingresos del ${formatearFechaArg(fechaSel)}: ${blisterDia} blíster · Total general: ${totalBlister} blíster`;
-
-            const tbody = document.getElementById("cuerpoDroguerias");
-            tbody.innerHTML = "";
-
-            const lista = soloFecha ? delDia : appState.ingresosDrogueria;
-            if (lista.length === 0) {
-                const tr = document.createElement("tr");
-                const td = document.createElement("td");
-                td.colSpan = 7;
-                td.className = "tabla-vacia";
-                td.textContent = soloFecha ? "Sin ingresos de droguerías en esa fecha." : "Todavía no cargaste entregas de droguerías.";
-                tr.appendChild(td);
-                tbody.appendChild(tr);
-                return;
-            }
-
-            for (const ing of lista) {
-                const tr = document.createElement("tr");
-                const celdas = [
-                    { txt: formatearFechaArg(ing.fecha), cls: "" },
-                    { txt: ing.drogueria || "-", cls: "" },
-                    { txt: String(ing.codigo), cls: "" },
-                    { txt: ing.producto, cls: "col-producto" },
-                    { txt: String(ing.cantidad), cls: "col-num" },
-                    { txt: ing.labelVencimiento, cls: "col-num" }
-                ];
-                for (const c of celdas) {
-                    const td = document.createElement("td");
-                    td.textContent = c.txt;
-                    if (c.cls) td.className = c.cls;
-                    tr.appendChild(td);
-                }
-
-                const tdAcc = document.createElement("td");
-                tdAcc.className = "col-num";
-                const btn = document.createElement("button");
-                btn.className = "btn-fila-del";
-                btn.textContent = "Eliminar";
-                btn.onclick = () => eliminarIngresoDrogueria(ing.id);
-                tdAcc.appendChild(btn);
-                tr.appendChild(tdAcc);
-
-                tbody.appendChild(tr);
-            }
-        }
-
-        // ---- EXPORTACIÓN E IMPORTACIÓN EXCEL ----
-        function construirHojaMatriz(mapa) {
-            const { columnasFecha, filasOrdenadas } = obtenerDatosMatriz(mapa);
-            const encabezado = [
-                "Código",
-                "Producto",
-                "Total blíster",
-                ...columnasFecha.map(([, label]) => label)
-            ];
-            const matriz = [encabezado];
-
-            for (const [codigo, datos] of filasOrdenadas) {
-                let total = 0;
-                const valoresFechas = [];
-
-                for (const [keyFecha] of columnasFecha) {
-                    const info = datos.vencimientos[keyFecha];
-                    if (info) {
-                        valoresFechas.push(info.cantidad);
-                        total += info.cantidad;
-                    } else {
-                        valoresFechas.push(null);
-                    }
-                }
-                matriz.push([String(codigo), datos.nombre, total, ...valoresFechas]);
-            }
-
-            const ws = XLSX.utils.aoa_to_sheet(matriz);
-            ws["!cols"] = [
-                { wch: 18 },
-                { wch: 28 },
-                { wch: 14 },
-                ...columnasFecha.map(() => ({ wch: 12 }))
-            ];
-            return ws;
-        }
-
-        function exportarExcel() {
-            const hayDatos =
-                Object.keys(appState.inventario).length > 0 ||
-                Object.keys(appState.stockInicial).length > 0 ||
-                appState.ventas.length > 0 ||
-                appState.ingresosDrogueria.length > 0;
-
-            if (!hayDatos) {
-                alert("No hay datos cargados para exportar.");
-                return;
-            }
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, construirHojaMatriz(appState.inventario), "Stock Actual");
-            XLSX.utils.book_append_sheet(wb, construirHojaMatriz(appState.stockInicial), "Stock Inicial");
-
-            const matrizVentas = [
-                ["Fecha", "Código", "Producto", "Blíster vendidos", "Vencimiento / Lotes descontados", "Nota"],
-                ...appState.ventas.map(v => [
-                    formatearFechaArg(v.fecha),
-                    String(v.codigo),
-                    v.producto,
-                    v.cantidad,
-                    (v.lotes || []).map(l => `${l.label} (${l.cantidad})`).join(", "),
-                    v.nota || ""
-                ])
-            ];
-            const wsVentas = XLSX.utils.aoa_to_sheet(matrizVentas);
-            wsVentas["!cols"] = [
-                { wch: 12 }, { wch: 18 }, { wch: 26 }, { wch: 16 }, { wch: 26 }, { wch: 22 }
-            ];
-            XLSX.utils.book_append_sheet(wb, wsVentas, "Ventas");
-
-            const matrizIng = [
-                ["Fecha", "Droguería", "Código", "Producto", "Blíster ingresados", "Vencimiento"],
-                ...appState.ingresosDrogueria.map(i => [
-                    formatearFechaArg(i.fecha),
-                    i.drogueria || "",
-                    String(i.codigo),
-                    i.producto,
-                    i.cantidad,
-                    i.labelVencimiento
-                ])
-            ];
-            const wsIng = XLSX.utils.aoa_to_sheet(matrizIng);
-            wsIng["!cols"] = [
-                { wch: 12 }, { wch: 20 }, { wch: 18 }, { wch: 26 }, { wch: 18 }, { wch: 14 }
-            ];
-            XLSX.utils.book_append_sheet(wb, wsIng, "Ingresos Droguería");
-
-            XLSX.writeFile(wb, "Recuento_Stock.xlsx");
-        }
-
-        function leerCeldaTexto(ws, r, c, esCodigo) {
-            const addr = XLSX.utils.encode_cell({ r, c });
-            const cell = ws[addr];
-            if (!cell) return "";
-            if (esCodigo && cell.t === "n" && Number.isInteger(cell.v)) {
-                return String(cell.v);
-            }
-            return String(cell.w !== undefined ? cell.w : cell.v).trim();
-        }
-
-        function parsearHojaMatriz(ws) {
-            const filas = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
-            const resultado = {};
-            if (!filas || filas.length < 2) return resultado;
-
-            const encabezados = (filas[0] || []).map((h, idx) => leerCeldaTexto(ws, 0, idx, false) || String(h || "").trim());
-            const lowerHeaders = encabezados.map(h => h.toLowerCase());
-
-            const idxCodigo = lowerHeaders.findIndex(h => h.includes("código") || h.includes("codigo"));
-            const idxProducto = lowerHeaders.findIndex(h => h.includes("producto") || h.includes("medicamento"));
-            const idxTotal = lowerHeaders.findIndex(h => h.includes("total"));
-            const idxFechaCol = lowerHeaders.findIndex(h => h.includes("vencimiento"));
-            const idxCantCol = lowerHeaders.findIndex(h => h.includes("cantidad"));
-
-            if (idxCodigo === -1) return resultado;
-
-            if (idxFechaCol !== -1 && idxCantCol !== -1 && idxTotal === -1) {
-                for (let r = 1; r < filas.length; r++) {
-                    const codigo = leerCeldaTexto(ws, r, idxCodigo, true);
-                    if (!codigo) continue;
-                    const nombre = idxProducto !== -1 ? (leerCeldaTexto(ws, r, idxProducto, false) || "Sin descripción") : "Sin descripción";
-                    const cant = parseInt(String(filas[r]?.[idxCantCol] ?? ""), 10);
-                    if (isNaN(cant) || cant <= 0) continue;
-                    const vencRaw = leerCeldaTexto(ws, r, idxFechaCol, false);
-                    const { key, label } = normalizarVencimiento(vencRaw);
-                    sumarEnMapa(resultado, codigo, nombre, key, label, cant, true);
-                    appState.nombresPorCodigo[codigo] = nombre;
-                }
-                return resultado;
-            }
-
-            const colsFecha = [];
-            for (let c = 0; c < encabezados.length; c++) {
-                if (c === idxCodigo || c === idxProducto || c === idxTotal) continue;
-                const h = encabezados[c].trim();
-                if (!h) continue;
-                colsFecha.push({ c, ...normalizarVencimiento(h) });
-            }
-
-            for (let r = filas.length - 1; r >= 1; r--) {
-                const codigo = leerCeldaTexto(ws, r, idxCodigo, true);
-                if (!codigo) continue;
-                const nombre = idxProducto !== -1 ? (leerCeldaTexto(ws, r, idxProducto, false) || "Sin descripción") : "Sin descripción";
-                appState.nombresPorCodigo[codigo] = nombre;
-
-                for (const col of colsFecha) {
-                    const val = filas[r]?.[col.c];
-                    const cant = parseInt(String(val ?? ""), 10);
-                    if (!isNaN(cant) && cant > 0) {
-                        sumarEnMapa(resultado, codigo, nombre, col.key, col.label, cant, true);
-                    }
-                }
-            }
-            return resultado;
-        }
-
-        function parsearTextoLotes(texto) {
-            const lotes = [];
-            const partes = String(texto || "").split(",");
-            for (const p of partes) {
-                const m = p.trim().match(/^(.+?)\s*\((\d+)\)$/);
-                if (m) {
-                    const { key, label } = normalizarVencimiento(m[1]);
-                    const cant = parseInt(m[2], 10);
-                    if (cant > 0) lotes.push({ key, label, cantidad: cant });
-                }
-            }
-            return lotes;
-        }
-
-        function importarExcel(event) {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (!file) return;
-
-            const hayDatos =
-                Object.keys(appState.inventario).length > 0 ||
-                appState.ventas.length > 0 ||
-                appState.ingresosDrogueria.length > 0;
-
-            if (hayDatos && !confirm("Cargar este Excel reemplazará los datos actuales en pantalla. ¿Continuar?")) {
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const wb = XLSX.read(e.target.result, { type: "array" });
-                    const wsActual = wb.Sheets["Stock Actual"] || wb.Sheets["Stock"] || wb.Sheets[wb.SheetNames[0]];
-                    if (!wsActual) {
-                        mostrarMensaje("stockMsg", "No se encontró ninguna hoja válida en el archivo Excel.", "err");
-                        return;
-                    }
-
-                    appState = crearEstadoVacio();
-
-                    const wsInicial = wb.Sheets["Stock Inicial"];
-                    if (wsInicial) {
-                        appState.stockInicial = parsearHojaMatriz(wsInicial);
-                    }
-                    appState.inventario = parsearHojaMatriz(wsActual);
-                    if (!wsInicial) {
-                        appState.stockInicial = JSON.parse(JSON.stringify(appState.inventario));
-                    }
-
-                    const wsVentas = wb.Sheets["Ventas"];
-                    if (wsVentas) {
-                        const rows = XLSX.utils.sheet_to_json(wsVentas, { header: 1, raw: true });
-                        for (let r = 1; r < rows.length; r++) {
-                            const codigo = leerCeldaTexto(wsVentas, r, 1, true);
-                            const cant = parseInt(String(rows[r]?.[3] ?? ""), 10);
-                            if (!codigo || isNaN(cant) || cant <= 0) continue;
-                            appState.contadorId++;
-                            const lotesTxt = leerCeldaTexto(wsVentas, r, 4, false);
-                            appState.ventas.push({
-                                id: appState.contadorId,
-                                fecha: normalizarFechaISO(leerCeldaTexto(wsVentas, r, 0, false)),
-                                codigo,
-                                producto: leerCeldaTexto(wsVentas, r, 2, false) || "Sin descripción",
-                                cantidad: cant,
-                                lotes: parsearTextoLotes(lotesTxt),
-                                nota: leerCeldaTexto(wsVentas, r, 5, false)
-                            });
-                        }
-                    }
-
-                    const wsIng = wb.Sheets["Ingresos Droguería"];
-                    if (wsIng) {
-                        const rows = XLSX.utils.sheet_to_json(wsIng, { header: 1, raw: true });
-                        for (let r = 1; r < rows.length; r++) {
-                            const codigo = leerCeldaTexto(wsIng, r, 2, true);
-                            const cant = parseInt(String(rows[r]?.[4] ?? ""), 10);
-                            if (!codigo || isNaN(cant) || cant <= 0) continue;
-                            const drogueria = leerCeldaTexto(wsIng, r, 1, false);
-                            if (drogueria && drogueria !== "Sin especificar" && !appState.drogueriasConocidas.some(d => d.toLowerCase() === drogueria.toLowerCase())) {
-                                appState.drogueriasConocidas.push(drogueria);
-                            }
-                            const { key, label } = normalizarVencimiento(leerCeldaTexto(wsIng, r, 5, false));
-                            appState.contadorId++;
-                            appState.ingresosDrogueria.push({
-                                id: appState.contadorId,
-                                fecha: normalizarFechaISO(leerCeldaTexto(wsIng, r, 0, false)),
-                                drogueria: drogueria || "Sin especificar",
-                                codigo,
-                                producto: leerCeldaTexto(wsIng, r, 3, false) || "Sin descripción",
-                                cantidad: cant,
-                                keyVencimiento: key,
-                                labelVencimiento: label
-                            });
-                        }
-                    }
-
-                    guardarEstado();
-                    refrescarTodo();
-                    mostrarMensaje(
-                        "stockMsg",
-                        `Excel cargado: ${Object.keys(appState.inventario).length} productos en stock, ${appState.ventas.length} ventas y ${appState.ingresosDrogueria.length} ingresos de droguería.`,
-                        "ok"
-                    );
-                } catch (err) {
-                    mostrarMensaje("stockMsg", "No se pudo leer el archivo Excel. Verificá que sea un .xlsx válido.", "err");
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function reiniciarTodo() {
-            if (!confirm("¿Seguro que querés borrar TODO el stock, las ventas y los ingresos de droguería guardados en este celular? Conviene exportar a Excel antes.")) {
-                return;
-            }
-            appState = crearEstadoVacio();
-            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-            refrescarTodo();
-            mostrarMensaje("stockMsg", "Se borraron todos los datos guardados.", "ok");
-        }
-
-        function refrescarTodo() {
-            actualizarResumenGeneral();
-            actualizarTablaStock();
-            actualizarSelectorProductosVenta();
-            renderizarVentas();
-            actualizarSelectorExistenteDrogueria();
-            actualizarDatalistDroguerias();
-            renderizarDroguerias();
-        }
-
-        document.getElementById("ventaFecha").value = fechaHoyLocal();
-        document.getElementById("drogFecha").value = fechaHoyLocal();
-        refrescarTodo();
-
-        html5QrcodeScanner = new Html5QrcodeScanner(
-            "reader", { fps: 10, qrbox: { width: 250, height: 100 } }, false
-        );
-        html5QrcodeScanner.render(onScanSuccess);
-    </script>
+    html5QrcodeScanner = new Html5QrcodeScanner(
+      "reader", { fps: 10, qrbox: { width: 250, height: 100 } }, false
+    );
+    html5QrcodeScanner.render(onScanSuccess);
+  </script>
 </body>
 </html>
